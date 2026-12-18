@@ -10,7 +10,1035 @@
 <atom:link href="https://www.jtrive.com/index-statistical modeling.xml" rel="self" type="application/rss+xml"/>
 <description>A technical blog by James Triveri</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Sat, 05 Sep 2026 05:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 15 Dec 2026 06:00:00 GMT</lastBuildDate>
+<item>
+  <title>Frequentism and Bayesianism - A Python-driven Primer</title>
+  <link>https://www.jtrive.com/posts/frequentism-bayesianism/frequentism-bayesianism.html</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>At a recent Data Science Journal Club meeting, I walked through <a href="https://arxiv.org/pdf/1411.5018">Frequentism and Bayesianism: A Python-driven Primer</a>, a paper by Jake VanderPlas that serves as an even-handed introduction to the philosophical and practical differences between frequentist and Bayesian statistical inference. His main argument is that the distinction between the two approaches stems from fundamentally different interpretations of probability.</p>
+<p>This post revisits two examples from the paper: the first illustrates how frequentist and Bayesian approaches can yield identical results, while the second highlights how they can lead to different conclusions. Updated Python code is provided for both examples, along with a detailed derivation of the posterior predictive distribution for the beta-binomial model in the second example.</p>
+<section id="the-distinction" class="level4">
+<h4 class="anchored" data-anchor-id="the-distinction"><strong>The Distinction:</strong></h4>
+<ul>
+<li><p><strong>Frequentist:</strong> the unknown parameter is fixed; probability describes possible data or repeated-sampling procedures. A 95% confidence interval is a rule that covers the true parameter in 95% of repetitions.</p></li>
+<li><p><strong>Bayesian:</strong> given the observations, uncertainty about the parameter is represented by a posterior distribution. A 95% credible interval contains 95% of the posterior probability <em>under the stated model and prior</em>.</p></li>
+</ul>
+<p><img src="https://latex.codecogs.com/png.latex?%5Cunderbrace%7Bp(%5Ctheta%5Cmid%20D)%7D_%7B%5Ctext%7Bposterior%7D%7D%5C;%5Cpropto%5C;%0A%5Cunderbrace%7Bp(D%5Cmid%5Ctheta)%7D_%7B%5Ctext%7Blikelihood%7D%7D%5Ctimes%0A%5Cunderbrace%7Bp(%5Ctheta)%7D_%7B%5Ctext%7Bprior%7D%7D."></p>
+<p>The methods can give identical numbers but have different interpretations. Their divergence is clearest when there are nuisance parameters or small samples with constrained support.</p>
+</section>
+<section id="photon-flux-measurements-agreement-in-a-simple-problem" class="level3">
+<h3 class="anchored" data-anchor-id="photon-flux-measurements-agreement-in-a-simple-problem"><strong>1. Photon-flux measurements: agreement in a simple problem</strong></h3>
+<p><strong>Paper: pp.&nbsp;2–3.</strong> Fifty independent measurements of a star’s constant flux, each with a known (but different) standard deviation <img src="https://latex.codecogs.com/png.latex?e_i">.</p>
+<p><img src="https://latex.codecogs.com/png.latex?F_i%5Cmid%20F%5Csim%5Cmathcal%20N(F,e_i%5E2),%5Cqquad%0A%5Chat%20F=%5Cfrac%7B%5Csum_i%20F_i/e_i%5E2%7D%7B%5Csum_i1/e_i%5E2%7D,%5Cqquad%0A%5Cmathrm%7BSE%7D(%5Chat%20F)=%5Cleft(%5Csum_i1/e_i%5E2%5Cright)%5E%7B-1/2%7D."></p>
+<p>The frequentist MLE is the inverse-variance weighted mean. With a flat prior on <img src="https://latex.codecogs.com/png.latex?F">, the Bayesian posterior is exactly Gaussian with the same center and standard deviation.</p>
+<div id="3eb52ac6" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-11-17T04:32:55.618751Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-11-17T04:32:55.618472Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-11-17T04:32:55.732325Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-11-17T04:32:55.731882Z&quot;}}" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> numpy <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> np</span>
+<span id="cb1-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> matplotlib.pyplot <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> plt</span>
+<span id="cb1-3"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> scipy.special <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> beta <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> beta_fn</span>
+<span id="cb1-4"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> scipy.stats <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> beta <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> beta_dist, gamma, norm, chi2</span>
+<span id="cb1-5"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> scipy.optimize <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> brentq</span>
+<span id="cb1-6"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> matplotlib.patches <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> Ellipse</span>
+<span id="cb1-7"></span>
+<span id="cb1-8">plt.rcParams.update({<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"figure.figsize"</span>: (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">9</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>), <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"axes.spines.top"</span>: <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>,</span>
+<span id="cb1-9">                     <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"axes.spines.right"</span>: <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"font.size"</span>: <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">11</span>})</span>
+<span id="cb1-10"></span>
+<span id="cb1-11">random_state <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">510</span></span>
+<span id="cb1-12">rng <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.RandomState(random_state)</span>
+<span id="cb1-13"></span>
+<span id="cb1-14"></span>
+<span id="cb1-15"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Example of heteroscedastic data: observations with unequal variances.</span></span>
+<span id="cb1-16">errors <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.normal(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">30</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">50</span>)</span>
+<span id="cb1-17">flux_observed <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.normal(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>, errors)</span>
+<span id="cb1-18">weights <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> errors<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span></span>
+<span id="cb1-19"></span>
+<span id="cb1-20"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># When estimating the true flux, we should give more weight to</span></span>
+<span id="cb1-21"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># measurements with smaller errors.</span></span>
+<span id="cb1-22">flux_hat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>(weights <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> flux_observed) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>(weights)</span>
+<span id="cb1-23">flux_se <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>(weights)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span></span>
+<span id="cb1-24"></span>
+<span id="cb1-25"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Frequentist MLE:       </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>flux_hat<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> ± </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>flux_se<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb1-26"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Bayesian flat-prior:   N(</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>flux_hat<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>flux_se<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">²)"</span>)</span>
+<span id="cb1-27"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Paper reports:         999 ± 4"</span>)</span>
+<span id="cb1-28"></span>
+<span id="cb1-29">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">9</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>), tight_layout<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>)</span>
+<span id="cb1-30">ax.set_title(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'One realization of 50 noisy measurements'</span>, fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">11</span>)</span>
+<span id="cb1-31">ax.errorbar(np.arange(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">50</span>), flux_observed, yerr<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>errors, fmt<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'.'</span>, capsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">.6</span>)</span>
+<span id="cb1-32">ax.axhline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'black'</span>, linestyle<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'--'</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'True flux = 1000'</span>)</span>
+<span id="cb1-33">ax.axhline(flux_hat, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'tab:blue'</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f'Weighted mean = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>flux_hat<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.1f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'</span>)</span>
+<span id="cb1-34">ax.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">set</span>(xlabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Measurement'</span>, ylabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Flux'</span>)</span>
+<span id="cb1-35">ax.legend()</span>
+<span id="cb1-36">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Frequentist MLE:       1001.55 ± 4.18
+Bayesian flat-prior:   N(1001.55, 4.18²)
+Paper reports:         999 ± 4</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://www.jtrive.com/posts/frequentism-bayesianism/frequentism-bayesianism_files/figure-html/cell-2-output-2.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li><p>The Bayesian can assign posterior probability to a range of values of <img src="https://latex.codecogs.com/png.latex?F">.</p></li>
+<li><p>The frequentist can describe how often an interval-building rule covers a fixed <img src="https://latex.codecogs.com/png.latex?F"> in repeated experiments.</p></li>
+</ul>
+<p>In this special case, the numeric 95% intervals coincide.</p>
+<div id="8842a138" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-11-17T04:32:55.733646Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-11-17T04:32:55.733505Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-11-17T04:32:55.836191Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-11-17T04:32:55.835764Z&quot;}}" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"></span>
+<span id="cb3-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> scipy.stats <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> norm</span>
+<span id="cb3-3"></span>
+<span id="cb3-4">flux_grid <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linspace(flux_hat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>flux_se, flux_hat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>flux_se, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">500</span>)</span>
+<span id="cb3-5">posterior_density <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> norm.pdf(flux_grid, loc<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>flux_hat, scale<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>flux_se)</span>
+<span id="cb3-6"></span>
+<span id="cb3-7">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(tight_layout<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>)</span>
+<span id="cb3-8">ax.plot(flux_grid, posterior_density, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'tab:blue'</span>, lw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb3-9">ax.fill_between(flux_grid, posterior_density,</span>
+<span id="cb3-10">                where<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">abs</span>(flux_grid <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> flux_hat) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.96</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>flux_se,</span>
+<span id="cb3-11">                alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">.25</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'tab:blue'</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'95% posterior / numeric CI'</span>)</span>
+<span id="cb3-12">ax.axvline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'black'</span>, ls<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'--'</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'True flux'</span>)</span>
+<span id="cb3-13">ax.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">set</span>(xlabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'True flux F'</span>, ylabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Posterior density'</span>,</span>
+<span id="cb3-14">       title<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Flat-prior posterior equals normalized likelihood'</span>)</span>
+<span id="cb3-15">ax.legend()</span>
+<span id="cb3-16">plt.show()</span>
+<span id="cb3-17"></span>
+<span id="cb3-18"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Repeat experiments to verify frequentist coverage, keeping measured errors fixed.</span></span>
+<span id="cb3-19">rng <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.default_rng(random_state)</span>
+<span id="cb3-20">replicates <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.normal(loc<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>, scale<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>errors, size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">20_000</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">50</span>))</span>
+<span id="cb3-21">flux_hats <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (replicates <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">@</span> weights) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> weights.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>()</span>
+<span id="cb3-22">coverage_flux <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean(np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">abs</span>(flux_hats <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.96</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>flux_se)</span>
+<span id="cb3-23"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Coverage of the nominal 95% interval across 20,000 experiments: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>coverage_flux<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://www.jtrive.com/posts/frequentism-bayesianism/frequentism-bayesianism_files/figure-html/cell-3-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Coverage of the nominal 95% interval across 20,000 experiments: 94.940%</code></pre>
+</div>
+</div>
+<p>This example shows that Bayesian and frequentist methods don’t necessarily disagree on the numbers. With Gaussian measurements and a flat prior, they give exactly the same interval. The disagreement is about what that interval means:</p>
+<p><strong>Bayesian interpretation:</strong></p>
+<blockquote class="blockquote">
+<p>Given the observed data, our model, and our flat prior, there is a 95% probability that the true flux lies between approximately 994 and 1010.</p>
+</blockquote>
+<p><strong>Frequentist interpretation:</strong></p>
+<blockquote class="blockquote">
+<p>If we repeated the experiment many times, approximately 95% of the confidence intervals calculated using this procedure would contain the true flux.</p>
+</blockquote>
+<ul>
+<li>The Bayesian treats it as a probability statement about the unknown parameter.</li>
+<li>The frequentist treats it as a procedure with a known long-run coverage rate.</li>
+</ul>
+<p><br></p>
+</section>
+<section id="bayes-billiards-the-nuisance-parameter-problem" class="level3">
+<h3 class="anchored" data-anchor-id="bayes-billiards-the-nuisance-parameter-problem"><strong>2. Bayes’ billiards: the nuisance-parameter problem</strong></h3>
+<p><strong>Paper: pp.&nbsp;3–4</strong></p>
+<p>Carol secretly sets a marker by dropping a ball uniformly along a table. Let <img src="https://latex.codecogs.com/png.latex?p"> be the unknown fraction of the table to the left of the marker (Alice’s probability of winning a roll). Alice and Bob race to 6 points. After eight scoring rolls, Alice has 5, Bob has 3.</p>
+<p align="center">
+<img src="https://www.jtrive.com/posts/frequentism-bayesianism/bayes-billards-setup.png" width="75%">
+</p>
+<p>What is the chance Bob wins? He must win all three remaining rolls, because Alice needs only one more point.</p>
+<section id="frequentist-solution" class="level4">
+<h4 class="anchored" data-anchor-id="frequentist-solution">Frequentist Solution</h4>
+<p>Naïve plug-in MLE: <img src="https://latex.codecogs.com/png.latex?%5Chat%20p=5/8">, so</p>
+<p><img src="https://latex.codecogs.com/png.latex?P(%5Ctext%7BBob%20wins%7D%5Cmid%20%5Chat%20p)=(1-5/8)%5E3=%5Cboxed%7B0.0527%7D."></p>
+<p><br></p>
+<ul>
+<li><p>But <img src="https://latex.codecogs.com/png.latex?p"> is <em>not known</em>: it was randomly generated at the start of each game, then held constant within that game. Plugging in <img src="https://latex.codecogs.com/png.latex?%5Chat%20p"> ignores that uncertainty.</p></li>
+<li><p>The frequentist calculation treats our estimate of <img src="https://latex.codecogs.com/png.latex?p%20=%205/8"> as though it were the true value of <img src="https://latex.codecogs.com/png.latex?p">.</p></li>
+<li><p>But we’ve only observed eight points. There are many plausible values of <img src="https://latex.codecogs.com/png.latex?p"> that could have produced that score.</p></li>
+</ul>
+<div id="6947adc5" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-11-17T04:32:55.844388Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-11-17T04:32:55.844247Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-11-17T04:32:55.847359Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-11-17T04:32:55.847031Z&quot;}}" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1">plug_in_p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span></span>
+<span id="cb5-2">plug_in_win <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> plug_in_p)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span></span>
+<span id="cb5-3"></span>
+<span id="cb5-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># The randomized marker implies p ~ Uniform(0,1) across games.</span></span>
+<span id="cb5-5"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># After 5 Alice successes and 3 Bob successes:</span></span>
+<span id="cb5-6"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># p | data ~ Beta(6,4).</span></span>
+<span id="cb5-7">bayesian_win <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> beta_fn(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">7</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> beta_fn(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>)</span>
+<span id="cb5-8"></span>
+<span id="cb5-9"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Naïve MLE plug-in probability:    </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>plug_in_win<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.6f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> (</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>plug_in_win<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.1f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">%)"</span>)</span>
+<span id="cb5-10"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Bayesian posterior predictive:   </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>bayesian_win<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.6f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> (</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>bayesian_win<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.1f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">%)"</span>)</span>
+<span id="cb5-11"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Paper reports: 0.053 vs. 0.091 (about 18:1 vs. 10:1 odds against Bob)"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Naïve MLE plug-in probability:    0.052734 (5.3%)
+Bayesian posterior predictive:   0.090909 (9.1%)
+Paper reports: 0.053 vs. 0.091 (about 18:1 vs. 10:1 odds against Bob)</code></pre>
+</div>
+</div>
+<p><br></p>
+</section>
+<section id="bayesian-solution" class="level4">
+<h4 class="anchored" data-anchor-id="bayesian-solution"><strong>Bayesian solution:</strong></h4>
+<p>We integrate over the posterior distribution to obtain the posterior predictive probability. In the billiards example, we have:</p>
+<ul>
+<li><strong>Posterior distribution:</strong> <img src="https://latex.codecogs.com/png.latex?p%20%5Cmid%20D%20%5Csim%20%5Ctext%7BBeta%7D(6,4)">, representing our uncertainty about the unknown parameter <img src="https://latex.codecogs.com/png.latex?p">.</li>
+<li><strong>Conditional probability of winning:</strong> <img src="https://latex.codecogs.com/png.latex?(1-p)%5E3">, representing Bob’s probability of winning for any particular value of <img src="https://latex.codecogs.com/png.latex?p">.</li>
+<li><strong>Posterior predictive probability:</strong> Bob’s probability of winning after accounting for our uncertainty about <img src="https://latex.codecogs.com/png.latex?p">.</li>
+</ul>
+<p>We combine the first two to obtain the third:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cunderbrace%7BP(%5Ctext%7BBob%20wins%7D%5Cmid%20D)%7D_%7B%5Ctext%7BPosterior%20predictive%7D%7D%0A=%0A%5Cint_0%5E1%0A%5Cunderbrace%7B(1-p)%5E3%7D_%7B%5Ctext%7BConditional%20probability%7D%7D%0A%5Cunderbrace%7Bf(p%5Cmid%20D)%7D_%7B%5Ctext%7BPosterior%20density%7D%7D%0A%5C,dp%0A"></p>
+<p>Rather than treating a single estimate of <img src="https://latex.codecogs.com/png.latex?p"> as the true value, we consider all possible values of <img src="https://latex.codecogs.com/png.latex?p">, weighting their corresponding win probabilities by the posterior density.</p>
+<p><strong>1. Likelihood</strong></p>
+<p>Let <img src="https://latex.codecogs.com/png.latex?p"> be the unknown probability that Alice scores on any given roll. Given 5 Alice points and 3 Bob points, the binomial likelihood is:</p>
+<p><img src="https://latex.codecogs.com/png.latex?P(D%20%5Cmid%20p)%20=%20%5Cbinom%7B8%7D%7B5%7Dp%5E5(1-p)%5E3%20%5Cpropto%20p%5E5(1-p)%5E3"></p>
+<p><strong>2. Prior</strong></p>
+<p>Because Carol places the marker uniformly along the table, we assign a uniform prior to <img src="https://latex.codecogs.com/png.latex?p">. This is a special case of the Beta distribution:</p>
+<p><img src="https://latex.codecogs.com/png.latex?p%20%5Csim%20%5Ctext%7BUniform%7D(0,1)%20=%20%5Ctext%7BBeta%7D(1,1)"></p>
+<p>The general form of the Beta density is:</p>
+<p><img src="https://latex.codecogs.com/png.latex?f(p;%5Calpha,%5Cbeta)%20=%20%5Cfrac%7Bp%5E%7B%5Calpha-1%7D(1-p)%5E%7B%5Cbeta-1%7D%7D%7BB(%5Calpha,%5Cbeta)%7D"></p>
+<p><strong>3. Posterior</strong></p>
+<p>Applying Bayes’ theorem:</p>
+<p><img src="https://latex.codecogs.com/png.latex?P(p%20%5Cmid%20D)%20%5Cpropto%20P(D%20%5Cmid%20p)P(p)"></p>
+<p>Substituting the likelihood and prior:</p>
+<p><img src="https://latex.codecogs.com/png.latex?P(p%20%5Cmid%20D)%20%5Cpropto%20p%5E5(1-p)%5E3%20%5Ccdot%20p%5E%7B%5Calpha-1%7D(1-p)%5E%7B%5Cbeta-1%7D"></p>
+<p>Combining exponents:</p>
+<p><img src="https://latex.codecogs.com/png.latex?P(p%20%5Cmid%20D)%20%5Cpropto%20p%5E%7B%5Calpha+5-1%7D(1-p)%5E%7B%5Cbeta+3-1%7D"></p>
+<p>Recognizing the kernel of another Beta distribution, and substituting <img src="https://latex.codecogs.com/png.latex?%5Calpha=1"> and <img src="https://latex.codecogs.com/png.latex?%5Cbeta=1">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?p%20%5Cmid%20D%20%5Csim%20%5Ctext%7BBeta%7D(1+5,1+3)%20=%20%5Ctext%7BBeta%7D(6,4)"></p>
+<p>This is known as conjugacy: the prior and posterior belong to the same distributional family. For a Beta prior and Binomial likelihood, updating the posterior simply involves adding the observed successes and failures to the prior parameters.</p>
+<p><strong>4. Posterior Predictive Probability</strong></p>
+<p>Bob must score the next three points consecutively to win. For a known value of <img src="https://latex.codecogs.com/png.latex?p">, this probability would be:</p>
+<p><img src="https://latex.codecogs.com/png.latex?P(%5Ctext%7BBob%20wins%7D%20%5Cmid%20p)%20=%20(1-p)%5E3"></p>
+<p>However, <img src="https://latex.codecogs.com/png.latex?p"> is unknown. Rather than substituting a point estimate, we integrate over its entire posterior distribution:</p>
+<p><img src="https://latex.codecogs.com/png.latex?P(%5Ctext%7BBob%20wins%7D%20%5Cmid%20D)%20=%20%5Cint_0%5E1%20(1-p)%5E3%20f(p%20%5Cmid%20D)%5C,dp"></p>
+<p>Substituting the Beta(6,4) posterior density:</p>
+<p><img src="https://latex.codecogs.com/png.latex?=%20%5Cint_0%5E1%20(1-p)%5E3%20%5Cfrac%7Bp%5E5(1-p)%5E3%7D%7BB(6,4)%7D%5C,dp"></p>
+<p><img src="https://latex.codecogs.com/png.latex?=%20%5Cfrac%7B1%7D%7BB(6,4)%7D%5Cint_0%5E1%20p%5E5(1-p)%5E6%5C,dp"></p>
+<p><img src="https://latex.codecogs.com/png.latex?=%20%5Cfrac%7BB(6,7)%7D%7BB(6,4)%7D"></p>
+<p><img src="https://latex.codecogs.com/png.latex?=%20%5Cfrac%7B1%7D%7B11%7D%20%5Capprox%200.0909"></p>
+<p>This is known as marginalization: averaging the conditional probability of Bob winning over all possible values of <img src="https://latex.codecogs.com/png.latex?p">, weighted by their posterior density.</p>
+<p>Another way to think about this is that we are calculating an expected value with respect to the posterior distribution. We can approximate this expectation using Monte Carlo sampling, without having to evaluate the integral analytically:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1">p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.beta(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>, size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1_000_000</span>)</span>
+<span id="cb7-2"></span>
+<span id="cb7-3">np.mean((<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> p)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span>
+<span id="cb7-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Approximately 0.0909</span></span></code></pre></div></div>
+<p><br></p>
+<ul>
+<li>The posterior distribution describes uncertainty about the unknown parameter.</li>
+<li>The posterior predictive distribution describes uncertainty about future outcomes, accounting for uncertainty in the unknown parameter.</li>
+</ul>
+<p>The ability to propagate parameter uncertainty into predictions is one of the fundamental advantages of Bayesian inference.</p>
+<p><br></p>
+</section>
+</section>
+<section id="reproduce-the-billiards-simulation" class="level3">
+<h3 class="anchored" data-anchor-id="reproduce-the-billiards-simulation"><strong>Reproduce the billiards simulation</strong></h3>
+<p>Simulate whole games: randomize a fresh marker for each game, keep it fixed for all rolls in that game, then retain only games whose first eight rolls yield a 5–3 score.</p>
+<div id="fd3eb20e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-11-17T04:32:55.848480Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-11-17T04:32:55.848373Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-11-17T04:32:56.140417Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-11-17T04:32:56.139976Z&quot;}}" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"></span>
+<span id="cb8-2">rng <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.default_rng(random_state)</span>
+<span id="cb8-3"></span>
+<span id="cb8-4">n_games <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1_000_000</span></span>
+<span id="cb8-5">marker_p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.uniform(size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>n_games) <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># one secret marker / game</span></span>
+<span id="cb8-6">first_eight <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.uniform(size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(n_games, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>)) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;</span> marker_p[:, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">None</span>] <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># True = point for Alice, False = point for Bob</span></span>
+<span id="cb8-7">observed_score <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> first_eight.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>(axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span></span>
+<span id="cb8-8"></span>
+<span id="cb8-9"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Bob needs the next three balls to land to the right of the marker.</span></span>
+<span id="cb8-10">next_three <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.uniform(size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(n_games, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;</span> marker_p[:, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">None</span>]</span>
+<span id="cb8-11">bob_wins <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> next_three.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">all</span>(axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb8-12">selected_p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> marker_p[observed_score]  <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># posterior distribution</span></span>
+<span id="cb8-13">simulated_win <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> bob_wins[observed_score].mean() <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># posterior predictive probability</span></span>
+<span id="cb8-14"></span>
+<span id="cb8-15"></span>
+<span id="cb8-16"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Simulated games              : </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>n_games<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:,}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb8-17"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Games with observed 5–3 score: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>observed_score<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>()<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:,}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb8-18"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Bob's simulated win rate     : </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>simulated_win<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb8-19"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Naïve plug-in prediction     : </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>plug_in_win<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb8-20"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Bayesian prediction          : </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>bayesian_win<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb8-21"></span>
+<span id="cb8-22">fig, axes <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">11</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>), tight_layout<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>)</span>
+<span id="cb8-23">p_grid <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linspace(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">400</span>)</span>
+<span id="cb8-24">axes[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>].hist(selected_p, bins<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">35</span>, density<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'tab:blue'</span>, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">.35</span>,</span>
+<span id="cb8-25">             label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Markers from matching simulated games'</span>)</span>
+<span id="cb8-26">axes[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>].plot(p_grid, beta_dist.pdf(p_grid, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>), color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'tab:blue'</span>, lw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>,</span>
+<span id="cb8-27">             label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Beta(6,4) posterior'</span>)</span>
+<span id="cb8-28">axes[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>].axvline(plug_in_p, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'black'</span>, ls<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'--'</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'MLE = 5/8'</span>)</span>
+<span id="cb8-29">axes[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>].<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">set</span>(xlabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Unknown Alice win probability p"</span>, ylabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Density'</span>,</span>
+<span id="cb8-30">            title<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'What 5–3 tells us about the marker'</span>)</span>
+<span id="cb8-31">axes[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>].legend(fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">9</span>)</span>
+<span id="cb8-32"></span>
+<span id="cb8-33">labels <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Plug-in MLE'</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Bayesian'</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Whole-game</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">\n</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">simulation'</span>]</span>
+<span id="cb8-34">values <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [plug_in_win, bayesian_win, simulated_win]</span>
+<span id="cb8-35">axes[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>].bar(labels, values, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'0.55'</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'tab:blue'</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'tab:green'</span>])</span>
+<span id="cb8-36">axes[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>].<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">set</span>(ylabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Probability Bob ultimately wins'</span>, ylim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">.115</span>),</span>
+<span id="cb8-37">            title<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'Simulation agrees with marginalization'</span>)</span>
+<span id="cb8-38"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i, val <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">enumerate</span>(values):</span>
+<span id="cb8-39">    axes[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>].text(i, val<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">.003</span>, <span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f'</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>val<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'</span>, ha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'center'</span>)</span>
+<span id="cb8-40">plt.tight_layout()</span>
+<span id="cb8-41">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Simulated games              : 1,000,000
+Games with observed 5–3 score: 110,662
+Bob's simulated win rate     : 9.2209%
+Naïve plug-in prediction     : 5.2734%
+Bayesian prediction          : 9.0909%</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://www.jtrive.com/posts/frequentism-bayesianism/frequentism-bayesianism_files/figure-html/cell-5-output-2.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The simulation samples from the same joint generative process assumed by the Bayesian model. It validates the 9.1% conditional predictive probability under that model. It does not prove all frequentist methods wrong: the paper explicitly calls this a naïve frequentist approach. At a known fixed <img src="https://latex.codecogs.com/png.latex?p=5/8">, the plug-in number is correct for that different question.</p>
+<p>This last example demonstrates the importance of accounting for uncertainty in nuisance parameters when making predictions. By marginalizing over the posterior distribution of the unknown parameter, the Bayesian approach produces a predictive probability that agrees with the simulation, whereas the naïve frequentist plug-in approach underestimates Bob’s probability of winning.</p>
+
+
+</section>
+
+ ]]></description>
+  <category>Python</category>
+  <category>Statistical Modeling</category>
+  <guid>https://www.jtrive.com/posts/frequentism-bayesianism/frequentism-bayesianism.html</guid>
+  <pubDate>Tue, 15 Dec 2026 06:00:00 GMT</pubDate>
+</item>
 <item>
   <title>Why Numerical Solvers Use Matrix Decompositions for Linear Regression</title>
   <link>https://www.jtrive.com/posts/mat-fact-lin-reg/mat-fact-lin-reg.html</link>
