@@ -202,6 +202,7 @@ window.Quarto = {
         </div>
       </div>
                           <div class="quarto-categories">
+                <div class="quarto-category">Fourier Analysis</div>
                 <div class="quarto-category">Statistical Modeling</div>
                 <div class="quarto-category">Python</div>
               </div>
@@ -240,7 +241,7 @@ window.Quarto = {
 <p>The FFT is usually introduced in the context of signal processing, but its origins can be traced to a problem in astronomy. In 1801, Giuseppe Piazzi discovered the asteroid Ceres. After a short period of observation, Ceres became difficult to observe, so Gauss used the available measurements to determine an orbit that enabled astronomers to recover it. Around the same period, Gauss investigated trigonometric interpolation using observations of the asteroid Pallas. It is this second problem that we reproduce here, following the example from the DFTOM, pp.&nbsp;4-7.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="dft-owners-manual.png" class="img-fluid figure-img" style="width:60.0%"></p>
+<p><img src="dft-owners-manual.png" class="img-fluid figure-img" style="width:75.0%"></p>
 <figcaption>Page from <em>The DFT: An Owner’s Manual</em></figcaption>
 </figure>
 </div>
@@ -477,12 +478,12 @@ a_{N/2} = \frac{1}{N}\sum_{n=0}^{N-1}X_n(-1)^n.
 <p><span class="math display">\[F_k=\sum_{n=0}^{N-1}X_n e^{-2\pi i kn/N},\qquad k=0,\ldots,N-1.\]</span></p>
 <p>Euler’s identity gives</p>
 <p><span class="math display">\[F_k=\sum_{n=0}^{N-1}X_n\cos\left(\frac{2\pi kn}{N}\right)-i\sum_{n=0}^{N-1}X_n\sin\left(\frac{2\pi kn}{N}\right).\]</span></p>
-<p>These sums look similar to the sums from the interpolation approach. The real part contains the cosine projection, and the negative imaginary part contains the sine projection. The inverse DFT is</p>
+<p>These sums appear similar to the sums from the interpolation approach. The real part contains the cosine projection, and the negative imaginary part contains the sine projection. The inverse DFT is</p>
 <p><span class="math display">\[X_n=\frac{1}{N}\sum_{k=0}^{N-1}F_k e^{2\pi i kn/N}.\]</span></p>
-<p>For real observations, <span class="math inline">\(F_{N-k}=\overline{F_k}\)</span>. Pairing these conjugate terms in the inverse transform yields the real trigonometric representation. In particular,</p>
+<p>For real observations, <span class="math inline">\(F_{N-k}=\overline{F_k}\)</span>. Pairing these conjugate terms in the inverse transform yields the real trigonometric representation. Specifically:</p>
 <p><span class="math display">\[\begin{aligned}a_0&amp;=F_0/N,\\a_k&amp;=2\operatorname{Re}(F_k)/N,\\b_k&amp;=-2\operatorname{Im}(F_k)/N,\qquad 1\le k&lt;N/2,\\a_{N/2}&amp;=F_{N/2}/N.\end{aligned}\]</span></p>
 <p>The factor of two accounts for the paired positive and negative frequency contributions. The constant and Nyquist modes are unpaired, so neither is doubled.</p>
-<p>NumPy’s <code>rfft</code> computes only the nonredundant coefficients for real input. For twelve observations it returns seven complex values, with the first and last purely real.</p>
+<p>NumPy’s rfft computes only the nonredundant coefficients for real input. For twelve observations it returns seven complex values, with the first and last purely real.</p>
 <div id="1173127a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:09.182625Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:09.182535Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:09.197176Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:09.196711Z&quot;}}" data-execution_count="47">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>F <span class="op">=</span> np.fft.rfft(X)</span>
@@ -603,7 +604,7 @@ a_{N/2} = \frac{1}{N}\sum_{n=0}^{N-1}X_n(-1)^n.
 <p>Now that we have the coefficients, we can evaluate <span class="math inline">\(f(\theta)\)</span> at any ascension To reproduce DFTOM Figure 1.2.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="dft-owners-manual-2.jpeg" class="img-fluid figure-img" style="width:60.0%"></p>
+<p><img src="dft-owners-manual-2.jpeg" class="img-fluid figure-img" style="width:75.0%"></p>
 <figcaption>DFTOM Figure 1.2</figcaption>
 </figure>
 </div>
@@ -648,81 +649,75 @@ a_{N/2} = \frac{1}{N}\sum_{n=0}^{N-1}X_n(-1)^n.
 <p>Each frequency contributes a function</p>
 <p><span class="math display">\[g_k(\theta)=a_k\cos(2\pi k\theta/360)+b_k\sin(2\pi k\theta/360).\]</span></p>
 <p>For the constant and Nyquist modes we set the absent sine coefficient to be zero. The amplitude of each component is <span class="math inline">\(\sqrt{a_k^2+b_k^2}\)</span>. Plotting the components separately makes the relative importance of each frequency apparent. The facets below share a vertical scale so their magnitudes can be compared directly.</p>
-<div id="3150b332" class="cell" data-execution_count="75">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>a[<span class="dv">0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="75">
-<pre><code>np.float64(780.5833333333334)</code></pre>
-</div>
-</div>
-<div id="8dc7a87e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:09.367085Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:09.366984Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:09.816379Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:09.815785Z&quot;}}" data-execution_count="90">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">4</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="dv">9</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>, tight_layout<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> jj, ax <span class="kw">in</span> <span class="bu">enumerate</span>(axes.flat):</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> jj <span class="op">==</span> <span class="bu">len</span>(k):</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        ax.axis(<span class="st">"off"</span>)</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">continue</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    ax.plot(theta_grid, components[jj], color<span class="op">=</span><span class="st">"#E02C70"</span>, linewidth<span class="op">=</span><span class="fl">1.5</span>)</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    ax.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"gray"</span>, linewidth<span class="op">=</span><span class="fl">0.6</span>)</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"Mode k=</span><span class="sc">{</span>jj<span class="sc">}</span><span class="ss">: Amplitude = </span><span class="sc">{</span>np<span class="sc">.</span>hypot(a[jj], b[jj])<span class="sc">:.2f}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    ax.xaxis.set_ticks_position(<span class="st">"none"</span>)</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    ax.yaxis.set_ticks_position(<span class="st">"none"</span>)</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"x"</span>, which<span class="op">=</span><span class="st">"major"</span>, direction<span class="op">=</span><span class="st">'in'</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"y"</span>, which<span class="op">=</span><span class="st">"major"</span>, direction<span class="op">=</span><span class="st">'in'</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks([<span class="dv">0</span>, <span class="dv">90</span>, <span class="dv">180</span>, <span class="dv">270</span>, <span class="dv">360</span>])</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    ax.grid(alpha<span class="op">=</span><span class="fl">0.4</span>)</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>fig.supxlabel(<span class="st">"Ascension (degrees)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>fig.supylabel(<span class="st">"Contribution (arcminutes)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="8dc7a87e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:09.367085Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:09.366984Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:09.816379Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:09.815785Z&quot;}}" data-execution_count="95">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">4</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="dv">11</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>, tight_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> jj, ax <span class="kw">in</span> <span class="bu">enumerate</span>(axes.flat):</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> jj <span class="op">==</span> <span class="bu">len</span>(k):</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        ax.axis(<span class="st">"off"</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">continue</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    ax.plot(theta_grid, components[jj], color<span class="op">=</span><span class="st">"#E02C70"</span>, linewidth<span class="op">=</span><span class="fl">1.5</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    ax.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"gray"</span>, linewidth<span class="op">=</span><span class="fl">0.6</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"Mode k=</span><span class="sc">{</span>jj<span class="sc">}</span><span class="ss">: Amplitude = </span><span class="sc">{</span>np<span class="sc">.</span>hypot(a[jj], b[jj])<span class="sc">:.2f}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    ax.xaxis.set_ticks_position(<span class="st">"none"</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    ax.yaxis.set_ticks_position(<span class="st">"none"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"x"</span>, which<span class="op">=</span><span class="st">"major"</span>, direction<span class="op">=</span><span class="st">'in'</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"y"</span>, which<span class="op">=</span><span class="st">"major"</span>, direction<span class="op">=</span><span class="st">'in'</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks([<span class="dv">0</span>, <span class="dv">90</span>, <span class="dv">180</span>, <span class="dv">270</span>, <span class="dv">360</span>])</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    ax.grid(alpha<span class="op">=</span><span class="fl">0.4</span>)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>fig.supxlabel(<span class="st">"Ascension (degrees)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>fig.supylabel(<span class="st">"Contribution (arcminutes)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="gauss-trigonometric-interpolation_files/figure-html/cell-7-output-1.png" class="img-fluid figure-img"></p>
+<p><img src="gauss-trigonometric-interpolation_files/figure-html/cell-6-output-1.png" class="img-fluid figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>The constant component is ~approximately ~781 arcminutes, and the fundamental mode has amplitude ~approximately ~829 arcminutes. The second mode has amplitude of only about 43 arcminutes, and the remaining modes are even smaller. Most of the variation in the data can be explained by the fundamental mode.</p>
+<p>The constant component is ~781 arcminutes, and the fundamental mode has amplitude ~829 arcminutes. The second mode has amplitude of only about 43 arcminutes, and the remaining modes are even smaller. Most of the variation in the data can be explained by the fundamental mode.</p>
 <p>We can make this more explicit by progressively adding frequency components. Define the partial reconstruction</p>
 <p><span class="math display">\[f_m(\theta)=\sum_{k=0}^{m}g_k(\theta),\qquad m=0,\ldots,6.\]</span></p>
-<p>The first reconstruction is simply the mean of the original data. Subsequent reconstructions introduce increasingly fine-scale variation.</p>
-<div id="d532611e" class="cell" data-execution_count="89">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>partial <span class="op">=</span> np.cumsum(components, axis<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Relative L2 reconstruction error.</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>relative_error <span class="op">=</span> (</span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    np.linalg.norm(partial <span class="op">-</span> partial[<span class="op">-</span><span class="dv">1</span>], axis<span class="op">=</span><span class="dv">1</span>) <span class="op">/</span> np.linalg.norm(partial[<span class="op">-</span><span class="dv">1</span>])</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="dv">3</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="dv">11</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>, tight_layout<span class="op">=</span><span class="va">True</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m, ax <span class="kw">in</span> <span class="bu">enumerate</span>(axes.flat):</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    ax.plot(theta_grid, partial[m], color<span class="op">=</span><span class="st">"#E02C70"</span>, label<span class="op">=</span><span class="ss">f"Modes 0–</span><span class="sc">{</span>m<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    ax.scatter(theta, X, marker<span class="op">=</span><span class="st">"x"</span>, color<span class="op">=</span><span class="st">"black"</span>, s<span class="op">=</span><span class="dv">25</span>)</span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    ax.set_title(</span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"Reconstruction through k=</span><span class="sc">{</span>m<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"Relative Error: </span><span class="sc">{</span>relative_error[m]<span class="sc">:.4%}</span><span class="ss">"</span>,</span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">10</span></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>    ax.xaxis.set_ticks_position(<span class="st">"none"</span>)</span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>    ax.yaxis.set_ticks_position(<span class="st">"none"</span>)</span>
-<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"x"</span>, which<span class="op">=</span><span class="st">"major"</span>, direction<span class="op">=</span><span class="st">'in'</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
-<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"y"</span>, which<span class="op">=</span><span class="st">"major"</span>, direction<span class="op">=</span><span class="st">'in'</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
-<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks([<span class="dv">0</span>, <span class="dv">90</span>, <span class="dv">180</span>, <span class="dv">270</span>, <span class="dv">360</span>])</span>
-<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>    ax.grid(alpha<span class="op">=</span><span class="fl">0.4</span>)</span>
-<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>fig.supxlabel(<span class="st">"Ascension (degrees)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>fig.supylabel(<span class="st">"Declination (arcminutes)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The first reconstruction is simply the mean of the original data, and subsequent reconstructions introduce increasingly fine-scale variation.</p>
+<div id="d532611e" class="cell" data-execution_count="96">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>partial <span class="op">=</span> np.cumsum(components, axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Relative L2 reconstruction error.</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>relative_error <span class="op">=</span> (</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    np.linalg.norm(partial <span class="op">-</span> partial[<span class="op">-</span><span class="dv">1</span>], axis<span class="op">=</span><span class="dv">1</span>) <span class="op">/</span> np.linalg.norm(partial[<span class="op">-</span><span class="dv">1</span>])</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="dv">3</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="dv">11</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>, tight_layout<span class="op">=</span><span class="va">True</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m, ax <span class="kw">in</span> <span class="bu">enumerate</span>(axes.flat):</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    ax.plot(theta_grid, partial[m], color<span class="op">=</span><span class="st">"#E02C70"</span>, label<span class="op">=</span><span class="ss">f"Modes 0–</span><span class="sc">{</span>m<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    ax.scatter(theta, X, marker<span class="op">=</span><span class="st">"x"</span>, color<span class="op">=</span><span class="st">"black"</span>, s<span class="op">=</span><span class="dv">25</span>)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    ax.set_title(</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"Reconstruction through k=</span><span class="sc">{</span>m<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"Relative Error: </span><span class="sc">{</span>relative_error[m]<span class="sc">:.4%}</span><span class="ss">"</span>,</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">10</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    ax.xaxis.set_ticks_position(<span class="st">"none"</span>)</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    ax.yaxis.set_ticks_position(<span class="st">"none"</span>)</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"x"</span>, which<span class="op">=</span><span class="st">"major"</span>, direction<span class="op">=</span><span class="st">'in'</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"y"</span>, which<span class="op">=</span><span class="st">"major"</span>, direction<span class="op">=</span><span class="st">'in'</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks([<span class="dv">0</span>, <span class="dv">90</span>, <span class="dv">180</span>, <span class="dv">270</span>, <span class="dv">360</span>])</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    ax.grid(alpha<span class="op">=</span><span class="fl">0.4</span>)</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>fig.supxlabel(<span class="st">"Ascension (degrees)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>fig.supylabel(<span class="st">"Declination (arcminutes)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="gauss-trigonometric-interpolation_files/figure-html/cell-8-output-1.png" class="img-fluid figure-img"></p>
+<p><img src="gauss-trigonometric-interpolation_files/figure-html/cell-7-output-1.png" class="img-fluid figure-img"></p>
 </figure>
 </div>
 </div>
@@ -739,24 +734,25 @@ a_{N/2} = \frac{1}{N}\sum_{n=0}^{N-1}X_n(-1)^n.
 <p><span class="math display">\[F_k=E_k+e^{-2\pi i k/N}O_k,\qquad F_{k+N/2}=E_k-e^{-2\pi i k/N}O_k.\]</span></p>
 <p>The same smaller transforms can be reused to obtain both halves of the result.</p>
 <div id="5ea38cb5" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:10.114473Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:10.114322Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:10.118600Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:10.117923Z&quot;}}" data-execution_count="94">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>E <span class="op">=</span> np.fft.fft(X[::<span class="dv">2</span>])</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>O <span class="op">=</span> np.fft.fft(X[<span class="dv">1</span>::<span class="dv">2</span>])</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> np.exp(<span class="op">-</span><span class="ot">2j</span> <span class="op">*</span> np.pi <span class="op">*</span> np.arange(N <span class="op">//</span> <span class="dv">2</span>) <span class="op">/</span> N)</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>F_split <span class="op">=</span> np.r_[E <span class="op">+</span> w <span class="op">*</span> O, E <span class="op">-</span> w <span class="op">*</span> O]</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(F_split, np.fft.fft(X), atol<span class="op">=</span><span class="fl">1e-10</span>)</span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"The split transform agrees with NumPy's full FFT."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>E <span class="op">=</span> np.fft.fft(X[::<span class="dv">2</span>])</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>O <span class="op">=</span> np.fft.fft(X[<span class="dv">1</span>::<span class="dv">2</span>])</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> np.exp(<span class="op">-</span><span class="ot">2j</span> <span class="op">*</span> np.pi <span class="op">*</span> np.arange(N <span class="op">//</span> <span class="dv">2</span>) <span class="op">/</span> N)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>F_split <span class="op">=</span> np.r_[E <span class="op">+</span> w <span class="op">*</span> O, E <span class="op">-</span> w <span class="op">*</span> O]</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(F_split, np.fft.fft(X), atol<span class="op">=</span><span class="fl">1e-10</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"The split transform agrees with NumPy's full FFT."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>The split transform agrees with NumPy's full FFT.</code></pre>
 </div>
 </div>
 <p><br></p>
-<p>Trigonometric interpolation is a less prominent introduction to the FFT than spectral analysis or fast convolution. In signal processing, we often compute a DFT to identify frequency content or filter a signal. In loss modeling, we can exploit the convolution theorem to compute aggregate loss distributions. What is appealing about Gauss’s example is that the entire problem can be understood as a change of basis: Twelve observations are represented by twelve real coefficients, and the FFT provides an efficient means of computing those coefficients. As with the Singular Value Decomposition (SVD), we can approximate the original data using a subset of orthogonal components, but the Fourier basis is fixed rather than derived from the data. The resulting representation gives us a continuous periodic interpolating function as well as insight into the frequency structure of the observations.</p>
+<p>Trigonometric interpolation is a less prominent introduction to the FFT than spectral analysis or fast convolution. In signal processing, we often compute a DFT to identify frequency content or filter a signal. In loss modeling, we can exploit the convolution theorem to efficiently compute aggregate loss distributions. What is appealing about Gauss’s example is that the entire problem can be understood as a change of basis: Twelve observations are represented by twelve real coefficients, and the FFT provides an efficient means of computing those coefficients. As with the Singular Value Decomposition (SVD), we can approximate the original data using a subset of orthogonal components, but the Fourier basis is fixed rather than derived from the data. The resulting representation gives us a continuous periodic interpolating function as well as insight into the frequency structure of the observations.</p>
+<p><br></p>
 </section>
 <section id="references" class="level3">
 <h3 class="anchored" data-anchor-id="references"><strong>References</strong></h3>
