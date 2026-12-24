@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-15">
+<meta name="description" content="A walkthrough of Frequentism and Bayesianism - A Python-driven Primer">
+
+<title>Frequentism and Bayesianism - A Python-driven Primer – The Pleasure of Finding Things Out by James Triveri</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bfab7a599fae98b034a63943fa64fa68.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-a2ffb2986487834533dd333499c4544d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">The Pleasure of Finding Things Out by James Triveri</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About Me</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jtrive84/"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jamestriveri/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="../../index.xml"> <i class="bi bi-rss" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Frequentism and Bayesianism - A Python-driven Primer</h1>
+                  <div>
+        <div class="description">
+          A walkthrough of Frequentism and Bayesianism - A Python-driven Primer
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">Python</div>
+                <div class="quarto-category">Statistical Modeling</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 15, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+<p>At a recent Data Science Journal Club meeting, I walked through <a href="https://arxiv.org/pdf/1411.5018">Frequentism and Bayesianism: A Python-driven Primer</a>, a paper by Jake VanderPlas that serves as an even-handed introduction to the philosophical and practical differences between frequentist and Bayesian statistical inference. His main argument is that the distinction between the two approaches stems from fundamentally different interpretations of probability.</p>
+<p>This post revisits two examples from the paper: the first illustrates how frequentist and Bayesian approaches can yield identical results, while the second highlights how they can lead to different conclusions. Updated Python code is provided for both examples, along with a detailed derivation of the posterior predictive distribution for the beta-binomial model in the second example.</p>
+<section id="the-distinction" class="level4">
+<h4 class="anchored" data-anchor-id="the-distinction"><strong>The Distinction:</strong></h4>
+<ul>
+<li><p><strong>Frequentist:</strong> the unknown parameter is fixed; probability describes possible data or repeated-sampling procedures. A 95% confidence interval is a rule that covers the true parameter in 95% of repetitions.</p></li>
+<li><p><strong>Bayesian:</strong> given the observations, uncertainty about the parameter is represented by a posterior distribution. A 95% credible interval contains 95% of the posterior probability <em>under the stated model and prior</em>.</p></li>
+</ul>
+<p><span class="math display">\[\underbrace{p(\theta\mid D)}_{\text{posterior}}\;\propto\;
+\underbrace{p(D\mid\theta)}_{\text{likelihood}}\times
+\underbrace{p(\theta)}_{\text{prior}}.\]</span></p>
+<p>The methods can give identical numbers but have different interpretations. Their divergence is clearest when there are nuisance parameters or small samples with constrained support.</p>
+</section>
+<section id="photon-flux-measurements-agreement-in-a-simple-problem" class="level3">
+<h3 class="anchored" data-anchor-id="photon-flux-measurements-agreement-in-a-simple-problem"><strong>1. Photon-flux measurements: agreement in a simple problem</strong></h3>
+<p><strong>Paper: pp.&nbsp;2–3.</strong> Fifty independent measurements of a star’s constant flux, each with a known (but different) standard deviation <span class="math inline">\(e_i\)</span>.</p>
+<p><span class="math display">\[F_i\mid F\sim\mathcal N(F,e_i^2),\qquad
+\hat F=\frac{\sum_i F_i/e_i^2}{\sum_i1/e_i^2},\qquad
+\mathrm{SE}(\hat F)=\left(\sum_i1/e_i^2\right)^{-1/2}.\]</span></p>
+<p>The frequentist MLE is the inverse-variance weighted mean. With a flat prior on <span class="math inline">\(F\)</span>, the Bayesian posterior is exactly Gaussian with the same center and standard deviation.</p>
+<div id="3eb52ac6" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-11-17T04:32:55.618751Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-11-17T04:32:55.618472Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-11-17T04:32:55.732325Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-11-17T04:32:55.731882Z&quot;}}" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.special <span class="im">import</span> beta <span class="im">as</span> beta_fn</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> beta <span class="im">as</span> beta_dist, gamma, norm, chi2</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> brentq</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.patches <span class="im">import</span> Ellipse</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>plt.rcParams.update({<span class="st">"figure.figsize"</span>: (<span class="dv">9</span>, <span class="dv">4</span>), <span class="st">"axes.spines.top"</span>: <span class="va">False</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"axes.spines.right"</span>: <span class="va">False</span>, <span class="st">"font.size"</span>: <span class="dv">11</span>})</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>random_state <span class="op">=</span> <span class="dv">510</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.RandomState(random_state)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Example of heteroscedastic data: observations with unequal variances.</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>errors <span class="op">=</span> rng.normal(<span class="dv">30</span>, <span class="dv">3</span>, <span class="dv">50</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>flux_observed <span class="op">=</span> rng.normal(<span class="dv">1000</span>, errors)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>weights <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> errors<span class="op">**</span><span class="dv">2</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="co"># When estimating the true flux, we should give more weight to</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="co"># measurements with smaller errors.</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>flux_hat <span class="op">=</span> np.<span class="bu">sum</span>(weights <span class="op">*</span> flux_observed) <span class="op">/</span> np.<span class="bu">sum</span>(weights)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>flux_se <span class="op">=</span> np.<span class="bu">sum</span>(weights)<span class="op">**-</span><span class="fl">0.5</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Frequentist MLE:       </span><span class="sc">{</span>flux_hat<span class="sc">:.2f}</span><span class="ss"> ± </span><span class="sc">{</span>flux_se<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Bayesian flat-prior:   N(</span><span class="sc">{</span>flux_hat<span class="sc">:.2f}</span><span class="ss">, </span><span class="sc">{</span>flux_se<span class="sc">:.2f}</span><span class="ss">²)"</span>)</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Paper reports:         999 ± 4"</span>)</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">5</span>), tight_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">'One realization of 50 noisy measurements'</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>ax.errorbar(np.arange(<span class="dv">50</span>), flux_observed, yerr<span class="op">=</span>errors, fmt<span class="op">=</span><span class="st">'.'</span>, capsize<span class="op">=</span><span class="dv">2</span>, alpha<span class="op">=</span><span class="fl">.6</span>)</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">1000</span>, color<span class="op">=</span><span class="st">'black'</span>, linestyle<span class="op">=</span><span class="st">'--'</span>, label<span class="op">=</span><span class="st">'True flux = 1000'</span>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>ax.axhline(flux_hat, color<span class="op">=</span><span class="st">'tab:blue'</span>, label<span class="op">=</span><span class="ss">f'Weighted mean = </span><span class="sc">{</span>flux_hat<span class="sc">:.1f}</span><span class="ss">'</span>)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">'Measurement'</span>, ylabel<span class="op">=</span><span class="st">'Flux'</span>)</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Frequentist MLE:       1001.55 ± 4.18
+Bayesian flat-prior:   N(1001.55, 4.18²)
+Paper reports:         999 ± 4</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="frequentism-bayesianism_files/figure-html/cell-2-output-2.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li><p>The Bayesian can assign posterior probability to a range of values of <span class="math inline">\(F\)</span>.</p></li>
+<li><p>The frequentist can describe how often an interval-building rule covers a fixed <span class="math inline">\(F\)</span> in repeated experiments.</p></li>
+</ul>
+<p>In this special case, the numeric 95% intervals coincide.</p>
+<div id="8842a138" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-11-17T04:32:55.733646Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-11-17T04:32:55.733505Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-11-17T04:32:55.836191Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-11-17T04:32:55.835764Z&quot;}}" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> norm</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>flux_grid <span class="op">=</span> np.linspace(flux_hat <span class="op">-</span> <span class="dv">4</span><span class="op">*</span>flux_se, flux_hat <span class="op">+</span> <span class="dv">4</span><span class="op">*</span>flux_se, <span class="dv">500</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>posterior_density <span class="op">=</span> norm.pdf(flux_grid, loc<span class="op">=</span>flux_hat, scale<span class="op">=</span>flux_se)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(tight_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>ax.plot(flux_grid, posterior_density, color<span class="op">=</span><span class="st">'tab:blue'</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>ax.fill_between(flux_grid, posterior_density,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>                where<span class="op">=</span>np.<span class="bu">abs</span>(flux_grid <span class="op">-</span> flux_hat) <span class="op">&lt;=</span> <span class="fl">1.96</span><span class="op">*</span>flux_se,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>                alpha<span class="op">=</span><span class="fl">.25</span>, color<span class="op">=</span><span class="st">'tab:blue'</span>, label<span class="op">=</span><span class="st">'95% posterior / numeric CI'</span>)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">1000</span>, color<span class="op">=</span><span class="st">'black'</span>, ls<span class="op">=</span><span class="st">'--'</span>, label<span class="op">=</span><span class="st">'True flux'</span>)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">'True flux F'</span>, ylabel<span class="op">=</span><span class="st">'Posterior density'</span>,</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>       title<span class="op">=</span><span class="st">'Flat-prior posterior equals normalized likelihood'</span>)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Repeat experiments to verify frequentist coverage, keeping measured errors fixed.</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(random_state)</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>replicates <span class="op">=</span> rng.normal(loc<span class="op">=</span><span class="dv">1000</span>, scale<span class="op">=</span>errors, size<span class="op">=</span>(<span class="dv">20_000</span>, <span class="dv">50</span>))</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>flux_hats <span class="op">=</span> (replicates <span class="op">@</span> weights) <span class="op">/</span> weights.<span class="bu">sum</span>()</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>coverage_flux <span class="op">=</span> np.mean(np.<span class="bu">abs</span>(flux_hats <span class="op">-</span> <span class="dv">1000</span>) <span class="op">&lt;=</span> <span class="fl">1.96</span><span class="op">*</span>flux_se)</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Coverage of the nominal 95% interval across 20,000 experiments: </span><span class="sc">{</span>coverage_flux<span class="sc">:.3%}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="frequentism-bayesianism_files/figure-html/cell-3-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Coverage of the nominal 95% interval across 20,000 experiments: 94.940%</code></pre>
+</div>
+</div>
+<p>This example shows that Bayesian and frequentist methods don’t necessarily disagree on the numbers. With Gaussian measurements and a flat prior, they give exactly the same interval. The disagreement is about what that interval means:</p>
+<p><strong>Bayesian interpretation:</strong></p>
+<blockquote class="blockquote">
+<p>Given the observed data, our model, and our flat prior, there is a 95% probability that the true flux lies between approximately 994 and 1010.</p>
+</blockquote>
+<p><strong>Frequentist interpretation:</strong></p>
+<blockquote class="blockquote">
+<p>If we repeated the experiment many times, approximately 95% of the confidence intervals calculated using this procedure would contain the true flux.</p>
+</blockquote>
+<ul>
+<li>The Bayesian treats it as a probability statement about the unknown parameter.</li>
+<li>The frequentist treats it as a procedure with a known long-run coverage rate.</li>
+</ul>
+<p><br></p>
+</section>
+<section id="bayes-billiards-the-nuisance-parameter-problem" class="level3">
+<h3 class="anchored" data-anchor-id="bayes-billiards-the-nuisance-parameter-problem"><strong>2. Bayes’ billiards: the nuisance-parameter problem</strong></h3>
+<p><strong>Paper: pp.&nbsp;3–4</strong></p>
+<p>Carol secretly sets a marker by dropping a ball uniformly along a table. Let <span class="math inline">\(p\)</span> be the unknown fraction of the table to the left of the marker (Alice’s probability of winning a roll). Alice and Bob race to 6 points. After eight scoring rolls, Alice has 5, Bob has 3.</p>
+<p align="center">
+<img src="bayes-billards-setup.png" width="75%">
+</p>
+<p>What is the chance Bob wins? He must win all three remaining rolls, because Alice needs only one more point.</p>
+<section id="frequentist-solution" class="level4">
+<h4 class="anchored" data-anchor-id="frequentist-solution">Frequentist Solution</h4>
+<p>Naïve plug-in MLE: <span class="math inline">\(\hat p=5/8\)</span>, so</p>
+<p><span class="math display">\[P(\text{Bob wins}\mid \hat p)=(1-5/8)^3=\boxed{0.0527}.\]</span></p>
+<p><br></p>
+<ul>
+<li><p>But <span class="math inline">\(p\)</span> is <em>not known</em>: it was randomly generated at the start of each game, then held constant within that game. Plugging in <span class="math inline">\(\hat p\)</span> ignores that uncertainty.</p></li>
+<li><p>The frequentist calculation treats our estimate of <span class="math inline">\(p = 5/8\)</span> as though it were the true value of <span class="math inline">\(p\)</span>.</p></li>
+<li><p>But we’ve only observed eight points. There are many plausible values of <span class="math inline">\(p\)</span> that could have produced that score.</p></li>
+</ul>
+<div id="6947adc5" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-11-17T04:32:55.844388Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-11-17T04:32:55.844247Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-11-17T04:32:55.847359Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-11-17T04:32:55.847031Z&quot;}}" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>plug_in_p <span class="op">=</span> <span class="dv">5</span><span class="op">/</span><span class="dv">8</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>plug_in_win <span class="op">=</span> (<span class="dv">1</span> <span class="op">-</span> plug_in_p)<span class="op">**</span><span class="dv">3</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># The randomized marker implies p ~ Uniform(0,1) across games.</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># After 5 Alice successes and 3 Bob successes:</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co"># p | data ~ Beta(6,4).</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>bayesian_win <span class="op">=</span> beta_fn(<span class="dv">6</span>, <span class="dv">7</span>) <span class="op">/</span> beta_fn(<span class="dv">6</span>, <span class="dv">4</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Naïve MLE plug-in probability:    </span><span class="sc">{</span>plug_in_win<span class="sc">:.6f}</span><span class="ss"> (</span><span class="sc">{</span><span class="dv">100</span><span class="op">*</span>plug_in_win<span class="sc">:.1f}</span><span class="ss">%)"</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Bayesian posterior predictive:   </span><span class="sc">{</span>bayesian_win<span class="sc">:.6f}</span><span class="ss"> (</span><span class="sc">{</span><span class="dv">100</span><span class="op">*</span>bayesian_win<span class="sc">:.1f}</span><span class="ss">%)"</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Paper reports: 0.053 vs. 0.091 (about 18:1 vs. 10:1 odds against Bob)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Naïve MLE plug-in probability:    0.052734 (5.3%)
+Bayesian posterior predictive:   0.090909 (9.1%)
+Paper reports: 0.053 vs. 0.091 (about 18:1 vs. 10:1 odds against Bob)</code></pre>
+</div>
+</div>
+<p><br></p>
+</section>
+<section id="bayesian-solution" class="level4">
+<h4 class="anchored" data-anchor-id="bayesian-solution"><strong>Bayesian solution:</strong></h4>
+<p>We integrate over the posterior distribution to obtain the posterior predictive probability. In the billiards example, we have:</p>
+<ul>
+<li><strong>Posterior distribution:</strong> <span class="math inline">\(p \mid D \sim \text{Beta}(6,4)\)</span>, representing our uncertainty about the unknown parameter <span class="math inline">\(p\)</span>.</li>
+<li><strong>Conditional probability of winning:</strong> <span class="math inline">\((1-p)^3\)</span>, representing Bob’s probability of winning for any particular value of <span class="math inline">\(p\)</span>.</li>
+<li><strong>Posterior predictive probability:</strong> Bob’s probability of winning after accounting for our uncertainty about <span class="math inline">\(p\)</span>.</li>
+</ul>
+<p>We combine the first two to obtain the third:</p>
+<p><span class="math display">\[
+\underbrace{P(\text{Bob wins}\mid D)}_{\text{Posterior predictive}}
+=
+\int_0^1
+\underbrace{(1-p)^3}_{\text{Conditional probability}}
+\underbrace{f(p\mid D)}_{\text{Posterior density}}
+\,dp
+\]</span></p>
+<p>Rather than treating a single estimate of <span class="math inline">\(p\)</span> as the true value, we consider all possible values of <span class="math inline">\(p\)</span>, weighting their corresponding win probabilities by the posterior density.</p>
+<p><strong>1. Likelihood</strong></p>
+<p>Let <span class="math inline">\(p\)</span> be the unknown probability that Alice scores on any given roll. Given 5 Alice points and 3 Bob points, the binomial likelihood is:</p>
+<p><span class="math display">\[P(D \mid p) = \binom{8}{5}p^5(1-p)^3 \propto p^5(1-p)^3\]</span></p>
+<p><strong>2. Prior</strong></p>
+<p>Because Carol places the marker uniformly along the table, we assign a uniform prior to <span class="math inline">\(p\)</span>. This is a special case of the Beta distribution:</p>
+<p><span class="math display">\[p \sim \text{Uniform}(0,1) = \text{Beta}(1,1)\]</span></p>
+<p>The general form of the Beta density is:</p>
+<p><span class="math display">\[f(p;\alpha,\beta) = \frac{p^{\alpha-1}(1-p)^{\beta-1}}{B(\alpha,\beta)}\]</span></p>
+<p><strong>3. Posterior</strong></p>
+<p>Applying Bayes’ theorem:</p>
+<p><span class="math display">\[P(p \mid D) \propto P(D \mid p)P(p)\]</span></p>
+<p>Substituting the likelihood and prior:</p>
+<p><span class="math display">\[P(p \mid D) \propto p^5(1-p)^3 \cdot p^{\alpha-1}(1-p)^{\beta-1}\]</span></p>
+<p>Combining exponents:</p>
+<p><span class="math display">\[P(p \mid D) \propto p^{\alpha+5-1}(1-p)^{\beta+3-1}\]</span></p>
+<p>Recognizing the kernel of another Beta distribution, and substituting <span class="math inline">\(\alpha=1\)</span> and <span class="math inline">\(\beta=1\)</span>:</p>
+<p><span class="math display">\[p \mid D \sim \text{Beta}(1+5,1+3) = \text{Beta}(6,4)\]</span></p>
+<p>This is known as conjugacy: the prior and posterior belong to the same distributional family. For a Beta prior and Binomial likelihood, updating the posterior simply involves adding the observed successes and failures to the prior parameters.</p>
+<p><strong>4. Posterior Predictive Probability</strong></p>
+<p>Bob must score the next three points consecutively to win. For a known value of <span class="math inline">\(p\)</span>, this probability would be:</p>
+<p><span class="math display">\[P(\text{Bob wins} \mid p) = (1-p)^3\]</span></p>
+<p>However, <span class="math inline">\(p\)</span> is unknown. Rather than substituting a point estimate, we integrate over its entire posterior distribution:</p>
+<p><span class="math display">\[P(\text{Bob wins} \mid D) = \int_0^1 (1-p)^3 f(p \mid D)\,dp\]</span></p>
+<p>Substituting the Beta(6,4) posterior density:</p>
+<p><span class="math display">\[= \int_0^1 (1-p)^3 \frac{p^5(1-p)^3}{B(6,4)}\,dp\]</span></p>
+<p><span class="math display">\[= \frac{1}{B(6,4)}\int_0^1 p^5(1-p)^6\,dp\]</span></p>
+<p><span class="math display">\[= \frac{B(6,7)}{B(6,4)}\]</span></p>
+<p><span class="math display">\[= \frac{1}{11} \approx 0.0909\]</span></p>
+<p>This is known as marginalization: averaging the conditional probability of Bob winning over all possible values of <span class="math inline">\(p\)</span>, weighted by their posterior density.</p>
+<p>Another way to think about this is that we are calculating an expected value with respect to the posterior distribution. We can approximate this expectation using Monte Carlo sampling, without having to evaluate the integral analytically:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> rng.beta(<span class="dv">6</span>, <span class="dv">4</span>, size<span class="op">=</span><span class="dv">1_000_000</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>np.mean((<span class="dv">1</span> <span class="op">-</span> p)<span class="op">**</span><span class="dv">3</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Approximately 0.0909</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><br></p>
+<ul>
+<li>The posterior distribution describes uncertainty about the unknown parameter.</li>
+<li>The posterior predictive distribution describes uncertainty about future outcomes, accounting for uncertainty in the unknown parameter.</li>
+</ul>
+<p>The ability to propagate parameter uncertainty into predictions is one of the fundamental advantages of Bayesian inference.</p>
+<p><br></p>
+</section>
+</section>
+<section id="reproduce-the-billiards-simulation" class="level3">
+<h3 class="anchored" data-anchor-id="reproduce-the-billiards-simulation"><strong>Reproduce the billiards simulation</strong></h3>
+<p>Simulate whole games: randomize a fresh marker for each game, keep it fixed for all rolls in that game, then retain only games whose first eight rolls yield a 5–3 score.</p>
+<div id="fd3eb20e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-11-17T04:32:55.848480Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-11-17T04:32:55.848373Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-11-17T04:32:56.140417Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-11-17T04:32:56.139976Z&quot;}}" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(random_state)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>n_games <span class="op">=</span> <span class="dv">1_000_000</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>marker_p <span class="op">=</span> rng.uniform(size<span class="op">=</span>n_games) <span class="co"># one secret marker / game</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>first_eight <span class="op">=</span> rng.uniform(size<span class="op">=</span>(n_games, <span class="dv">8</span>)) <span class="op">&lt;</span> marker_p[:, <span class="va">None</span>] <span class="co"># True = point for Alice, False = point for Bob</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>observed_score <span class="op">=</span> first_eight.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> <span class="dv">5</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Bob needs the next three balls to land to the right of the marker.</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>next_three <span class="op">=</span> rng.uniform(size<span class="op">=</span>(n_games, <span class="dv">3</span>)) <span class="op">&gt;</span> marker_p[:, <span class="va">None</span>]</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>bob_wins <span class="op">=</span> next_three.<span class="bu">all</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>selected_p <span class="op">=</span> marker_p[observed_score]  <span class="co"># posterior distribution</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>simulated_win <span class="op">=</span> bob_wins[observed_score].mean() <span class="co"># posterior predictive probability</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Simulated games              : </span><span class="sc">{</span>n_games<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Games with observed 5–3 score: </span><span class="sc">{</span>observed_score<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Bob's simulated win rate     : </span><span class="sc">{</span>simulated_win<span class="sc">:.4%}</span><span class="ss">"</span>)</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Naïve plug-in prediction     : </span><span class="sc">{</span>plug_in_win<span class="sc">:.4%}</span><span class="ss">"</span>)</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Bayesian prediction          : </span><span class="sc">{</span>bayesian_win<span class="sc">:.4%}</span><span class="ss">"</span>)</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="dv">4</span>), tight_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>p_grid <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">400</span>)</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].hist(selected_p, bins<span class="op">=</span><span class="dv">35</span>, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">'tab:blue'</span>, alpha<span class="op">=</span><span class="fl">.35</span>,</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>             label<span class="op">=</span><span class="st">'Markers from matching simulated games'</span>)</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].plot(p_grid, beta_dist.pdf(p_grid, <span class="dv">6</span>, <span class="dv">4</span>), color<span class="op">=</span><span class="st">'tab:blue'</span>, lw<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>             label<span class="op">=</span><span class="st">'Beta(6,4) posterior'</span>)</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].axvline(plug_in_p, color<span class="op">=</span><span class="st">'black'</span>, ls<span class="op">=</span><span class="st">'--'</span>, label<span class="op">=</span><span class="st">'MLE = 5/8'</span>)</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Unknown Alice win probability p"</span>, ylabel<span class="op">=</span><span class="st">'Density'</span>,</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>            title<span class="op">=</span><span class="st">'What 5–3 tells us about the marker'</span>)</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend(fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> [<span class="st">'Plug-in MLE'</span>, <span class="st">'Bayesian'</span>, <span class="st">'Whole-game</span><span class="ch">\n</span><span class="st">simulation'</span>]</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> [plug_in_win, bayesian_win, simulated_win]</span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].bar(labels, values, color<span class="op">=</span>[<span class="st">'0.55'</span>, <span class="st">'tab:blue'</span>, <span class="st">'tab:green'</span>])</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(ylabel<span class="op">=</span><span class="st">'Probability Bob ultimately wins'</span>, ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="fl">.115</span>),</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>            title<span class="op">=</span><span class="st">'Simulation agrees with marginalization'</span>)</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, val <span class="kw">in</span> <span class="bu">enumerate</span>(values):</span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>    axes[<span class="dv">1</span>].text(i, val<span class="op">+</span><span class="fl">.003</span>, <span class="ss">f'</span><span class="sc">{</span>val<span class="sc">:.3%}</span><span class="ss">'</span>, ha<span class="op">=</span><span class="st">'center'</span>)</span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Simulated games              : 1,000,000
+Games with observed 5–3 score: 110,662
+Bob's simulated win rate     : 9.2209%
+Naïve plug-in prediction     : 5.2734%
+Bayesian prediction          : 9.0909%</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="frequentism-bayesianism_files/figure-html/cell-5-output-2.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The simulation samples from the same joint generative process assumed by the Bayesian model. It validates the 9.1% conditional predictive probability under that model. It does not prove all frequentist methods wrong: the paper explicitly calls this a naïve frequentist approach. At a known fixed <span class="math inline">\(p=5/8\)</span>, the plug-in number is correct for that different question.</p>
+<p>This last example demonstrates the importance of accounting for uncertainty in nuisance parameters when making predictions. By marginalizing over the posterior distribution of the unknown parameter, the Bayesian approach produces a predictive probability that agrees with the simulation, whereas the naïve frequentist plug-in approach underestimates Bob’s probability of winning.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/www\.jtrive\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
