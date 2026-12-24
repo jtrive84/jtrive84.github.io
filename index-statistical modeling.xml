@@ -10,7 +10,1311 @@
 <atom:link href="https://www.jtrive.com/index-statistical modeling.xml" rel="self" type="application/rss+xml"/>
 <description>A technical blog by James Triveri</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Tue, 15 Dec 2026 06:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 22 Dec 2026 06:00:00 GMT</lastBuildDate>
+<item>
+  <title>Gauss and the Origins of the Fast Fourier Transform</title>
+  <link>https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation.html</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>A few years back, Veratasium put out a video titled <a href="https://www.youtube.com/watch?v=nmgFG7PUHfo"><em>The Most Underrated Algorithm</em></a>, an excellent piece highlighting the Fast Fourier Transform (FFT). Near the end, the host Derek mentioned that Gauss came up with an equivalent to the Fast Fourier Transform in 1805 as a hand calculation shortcut for interpolating asteroid orbits, but never published it. This would imply Gauss invented the shortcut to compute a Fourier transform before Fourier had formally introduced the concept in 1807. This really piqued my interest and I had every intention of learning more about Gauss’s discovery, but it fell of my radar.</p>
+<p>More recently, I’ve been working through Briggs and Henson’s <a href="https://epubs.siam.org/doi/10.1137/1.9781611971514"><em>The DFT: An Owner’s Manual for the Discrete Fourier Transform</em></a> (henceforth the DFTOM) for background on the FFT. The first chapter provides a historical introduction to what would become known as Fourier Analysis. The authors point out that in the mid-18th century, Euler, Lagrange, and Clairaut proposed that data taken from observations could be approximated by linear combinations of periodic functions. The calculation of the coefficients associated with these trigonometric expansions led to a computation that we would identify today as a discrete Fourier Transform. Gauss’s own work on trigonometric interpolation also contained the discrete Fourier Transform, and it also contains the first clear use of the FFT. The authors go on in some detail to describe the problem Gauss was working on, the dataset he used, as well as his solution.</p>
+<p>For a more detailed overview of Gauss’s contribution to Fourier Analysis as well as further historical context, checkout <a href="https://www.cis.rit.edu/class/simg716/Gauss_History_FFT.pdf"><em>Gauss and the History of the Fast Fourier Transform</em></a>.</p>
+<p>The FFT is usually introduced in the context of signal processing, but its origins can be traced to a problem in astronomy. In 1801, Giuseppe Piazzi discovered the asteroid Ceres. After a short period of observation, Ceres became difficult to observe, so Gauss used the available measurements to determine an orbit that enabled astronomers to recover it. Around the same period, Gauss investigated trigonometric interpolation using observations of the asteroid Pallas. It is this second problem that we reproduce here, following the example from the DFTOM, pp.&nbsp;4-7.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://www.jtrive.com/posts/gauss-fft/dft-owners-manual.png" class="img-fluid figure-img" style="width:60.0%"></p>
+<figcaption>Page from <em>The DFT: An Owner’s Manual</em></figcaption>
+</figure>
+</div>
+<p>Gauss’s work on Ceres involved determining its physical orbit around the Sun from a limited set of observations. The problem considered in this post focuses on trigonometric interpolation. Given twelve pairs of right ascension and declination coordinates for Pallas, we construct a continuous function describing the relationship between the two. We first reproduce Gauss’s interpolating function by solving a system of linear equations, then demonstrate how the same coefficients can be obtained using the discrete Fourier Transform.</p>
+<p><br></p>
+<section id="interpolation-approach" class="level3">
+<h3 class="anchored" data-anchor-id="interpolation-approach"><strong>Interpolation Approach</strong></h3>
+<p>The observations consist of twelve pairs <img src="https://latex.codecogs.com/png.latex?(%5Ctheta_n,X_n)">, where <img src="https://latex.codecogs.com/png.latex?%5Ctheta_n"> is ascension in degrees and <img src="https://latex.codecogs.com/png.latex?X_n"> is declination in arcminutes. Ascension is analogous to longitude on the celestial sphere and declination is analogous to latitude. The observations are equally spaced at intervals of 30 degrees:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Ctheta_n=%5Cfrac%7B360n%7D%7BN%7D,%5Cqquad%20n=0,%5Cldots,N-1,%5Cqquad%20N=12."></p>
+<p>The data below reproduce Table 1.1 from DFTOM.</p>
+<div id="6eec07db" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:07.030395Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:07.030249Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:09.172744Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:09.172180Z&quot;}}" data-execution_count="31">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">"""</span></span>
+<span id="cb1-2"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">Taken from pg. 5 of the DFTOM.</span></span>
+<span id="cb1-3"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">"""</span></span>
+<span id="cb1-4"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> numpy <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> np</span>
+<span id="cb1-5"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> pandas <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> pd</span>
+<span id="cb1-6"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> matplotlib.pyplot <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> plt</span>
+<span id="cb1-7"></span>
+<span id="cb1-8">np.set_printoptions(suppress<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, precision<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>)</span>
+<span id="cb1-9"></span>
+<span id="cb1-10">X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.array([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">408</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">89</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">66</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">338</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">807</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1238</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1511</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1583</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1462</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1183</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">804</span>])</span>
+<span id="cb1-11">N <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(X)</span>
+<span id="cb1-12">theta <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(N) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">360</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> N</span>
+<span id="cb1-13">pd.DataFrame({<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Ascension (degrees)"</span>: theta, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Declination (arcminutes)"</span>: X})</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="31">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Ascension (degrees)</th>
+<th data-quarto-table-cell-role="th">Declination (arcminutes)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">0</th>
+<td>0.0</td>
+<td>408</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">1</th>
+<td>30.0</td>
+<td>89</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">2</th>
+<td>60.0</td>
+<td>-66</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">3</th>
+<td>90.0</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">4</th>
+<td>120.0</td>
+<td>338</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">5</th>
+<td>150.0</td>
+<td>807</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">6</th>
+<td>180.0</td>
+<td>1238</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">7</th>
+<td>210.0</td>
+<td>1511</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">8</th>
+<td>240.0</td>
+<td>1583</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">9</th>
+<td>270.0</td>
+<td>1462</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">10</th>
+<td>300.0</td>
+<td>1183</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">11</th>
+<td>330.0</td>
+<td>804</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Because ascension is angular, it is natural to opt for a periodic representation. Instead of fitting a polynomial, Gauss sought a weighted sum of sine and cosine functions that passed through every observation. The form given in the book is</p>
+<p><img src="https://latex.codecogs.com/png.latex?X=f(%5Ctheta)=a_0+%5Csum_%7Bk=1%7D%5E%7B5%7D%5Cleft%5Ba_k%5Ccos%5Cleft(%5Cfrac%7B2%5Cpi%20k%5Ctheta%7D%7B360%7D%5Cright)+b_k%5Csin%5Cleft(%5Cfrac%7B2%5Cpi%20k%5Ctheta%7D%7B360%7D%5Cright)%5Cright%5D+a_6%5Ccos%5Cleft(%5Cfrac%7B2%5Cpi%5Ccdot6%5Ctheta%7D%7B360%7D%5Cright)."></p>
+<p>The index <img src="https://latex.codecogs.com/png.latex?k"> identifies a frequency mode. The fundamental mode (<img src="https://latex.codecogs.com/png.latex?k=1">) completes one cycle over 360 degrees. Mode <img src="https://latex.codecogs.com/png.latex?k"> completes <img src="https://latex.codecogs.com/png.latex?k"> cycles and has period <img src="https://latex.codecogs.com/png.latex?360/k"> degrees. The constant <img src="https://latex.codecogs.com/png.latex?a_0"> represents the mean level.</p>
+<p>There are twelve unknown coefficients: one constant, five cosine coefficients, five sine coefficients, and one final cosine coefficient. Why no <img src="https://latex.codecogs.com/png.latex?b_6">? At the observed angles:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Csin%5Cleft(%5Cfrac%7B2%5Cpi%5Ccdot6%5Ctheta_n%7D%7B360%7D%5Cright)=%5Csin(%5Cpi%20n)=0,"></p>
+<p>whereas the corresponding cosine alternates between <img src="https://latex.codecogs.com/png.latex?+1"> and <img src="https://latex.codecogs.com/png.latex?-1">. The sine coefficient cannot be identified from these samples. The conventional even-length trigonometric interpolant omits it.</p>
+<p>To determine the twelve coefficients we impose twelve conditions:</p>
+<p><img src="https://latex.codecogs.com/png.latex?f(%5Ctheta_n)=X_n,%5Cqquad%20n=0,%5Cldots,11."></p>
+<p>Since we require exact agreement at the observed points, this is an interpolation problem rather than regression problem. Between observations, the curve is a model-based estimate.</p>
+<p>Although the basis functions are nonlinear in ascension, the unknown coefficients enter linearly. Define <img src="https://latex.codecogs.com/png.latex?t_n=2%5Cpi%5Ctheta_n/360"> and the coefficient vector</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Cboldsymbol%7Bc%7D=%5Ba_0,a_1,b_1,a_2,b_2,%5Cldots,a_5,b_5,a_6%5D%5ET."></p>
+<p>The interpolation conditions can be expressed as</p>
+<p><img src="https://latex.codecogs.com/png.latex?A%5Cboldsymbol%7Bc%7D=%5Cboldsymbol%7BX%7D,"></p>
+<p>where</p>
+<p><img src="https://latex.codecogs.com/png.latex?A=%5Cbegin%7Bbmatrix%7D%0A1&amp;%5Ccos(t_0)&amp;%5Csin(t_0)&amp;%5Ccdots&amp;%5Ccos(5t_0)&amp;%5Csin(5t_0)&amp;%5Ccos(6t_0)%5C%5C%0A1&amp;%5Ccos(t_1)&amp;%5Csin(t_1)&amp;%5Ccdots&amp;%5Ccos(5t_1)&amp;%5Csin(5t_1)&amp;%5Ccos(6t_1)%5C%5C%0A%5Cvdots&amp;%5Cvdots&amp;%5Cvdots&amp;&amp;%5Cvdots&amp;%5Cvdots&amp;%5Cvdots%5C%5C%0A1&amp;%5Ccos(t_%7B11%7D)&amp;%5Csin(t_%7B11%7D)&amp;%5Ccdots&amp;%5Ccos(5t_%7B11%7D)&amp;%5Csin(5t_%7B11%7D)&amp;%5Ccos(6t_%7B11%7D)%0A%5Cend%7Bbmatrix%7D."></p>
+<p><br></p>
+<p>Each column is a sampled trigonometric basis function and each row corresponds to an observation. The resulting matrix is square and nonsingular, so we can solve for <img src="https://latex.codecogs.com/png.latex?c"> directly without forming an inverse.</p>
+<div id="7e6874f0" class="cell" data-execution_count="45">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"></span>
+<span id="cb2-2"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Convert ascension from degrees to radians.</span></span>
+<span id="cb2-3">t <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.deg2rad(theta)</span>
+<span id="cb2-4"></span>
+<span id="cb2-5"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Construct the matrix of trigonometric functions. First column is all ones.</span></span>
+<span id="cb2-6">columns <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [np.ones(N)]</span>
+<span id="cb2-7"></span>
+<span id="cb2-8"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Add cosine and sine terms for each frequency up to N//2 - 1.</span></span>
+<span id="cb2-9"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> k <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, N <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">//</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>):</span>
+<span id="cb2-10">    columns.extend([np.cos(k <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> t), np.sin(k <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> t)])</span>
+<span id="cb2-11"></span>
+<span id="cb2-12"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Add the Nyquist frequency cosine term if N is even.</span></span>
+<span id="cb2-13">columns.append(np.cos(N <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">//</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> t))</span>
+<span id="cb2-14"></span>
+<span id="cb2-15"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Construct the matrix from the columns.</span></span>
+<span id="cb2-16">A <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.column_stack(columns)</span>
+<span id="cb2-17"></span>
+<span id="cb2-18"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Solve for the trigonometric interpolation coefficients.</span></span>
+<span id="cb2-19">c <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linalg.solve(A, X)</span>
+<span id="cb2-20"></span>
+<span id="cb2-21"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># cos coefficients.</span></span>
+<span id="cb2-22">a_coeffs <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.r_[c[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>], c[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>:<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>:<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>], c[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]]</span>
+<span id="cb2-23"></span>
+<span id="cb2-24"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># sin coefficients.</span></span>
+<span id="cb2-25">b_coeffs <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.r_[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, c[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>:<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>:<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>], <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb2-26"></span>
+<span id="cb2-27"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Maximum interpolation error:"</span>, np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">max</span>(np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">abs</span>(A <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">@</span> c <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> X)))</span>
+<span id="cb2-28"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"a_coeffs:</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">\n\t</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>a_coeffs<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb2-29"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"b_coeffs:</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">\n\t</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>b_coeffs<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Maximum interpolation error: 2.2737367544323206e-13
+a_coeffs:
+    [ 780.5833 -411.0144   43.4167   -4.3333   -1.0833    0.3477    0.0833]
+b_coeffs:
+    [   0.     -720.2279   -2.1651    5.5      -1.0104   -0.2721    0.    ]</code></pre>
+</div>
+</div>
+<p>The equally spaced observations result in the columns of <img src="https://latex.codecogs.com/png.latex?A"> being mutually orthogonal. As a result, <img src="https://latex.codecogs.com/png.latex?A%5ETA"> is diagonal, and the coefficients can be obtained as</p>
+<p><img src="https://latex.codecogs.com/png.latex?a_k=%5Cfrac%7B%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n%5Ccos(2%5Cpi%20kn/N)%7D%7B%5Csum_%7Bn=0%7D%5E%7BN-1%7D%5Ccos%5E2(2%5Cpi%20kn/N)%7D=%5Cfrac%7B2%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n%5Ccos(2%5Cpi%20kn/N),%5Cquad%201%5Cle%20k%3C%20N/2."></p>
+<p>Similarly for the <img src="https://latex.codecogs.com/png.latex?%5Csin"> terms:</p>
+<p><img src="https://latex.codecogs.com/png.latex?b_k=%5Cfrac%7B2%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n%5Csin(2%5Cpi%20kn/N)."></p>
+<p>The constant and Nyquist columns have squared norm <img src="https://latex.codecogs.com/png.latex?N"> rather than <img src="https://latex.codecogs.com/png.latex?N/2">, so</p>
+<p><img src="https://latex.codecogs.com/png.latex?a_0=%5Cfrac%7B1%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n,%5Cqquad%20a_%7BN/2%7D=%5Cfrac%7B1%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7D(-1)%5En%20X_n."></p>
+<p>It wasn’t immediately clear to me where the <img src="https://latex.codecogs.com/png.latex?2/N"> term comes from in the expressions for <img src="https://latex.codecogs.com/png.latex?a_k"> and <img src="https://latex.codecogs.com/png.latex?b_k">. This is explained well in Chapter 2 of Steve Brunton’s <a href="https://www.databookuw.com/"><em>Data Driven Science and Engineering</em></a>. Since the trigonometric basis vectors are mutually orthogonal, each coefficient can be determined independently by projecting the vector of observations onto the corresponding basis vector. For the <img src="https://latex.codecogs.com/png.latex?k">-th cosine coefficient, we have</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Aa_k%20=%20%5Cfrac%7B%5Cmathbf%7Bx%7D%5ET%5Cmathbf%7Bc%7D_k%7D%7B%5Cmathbf%7Bc%7D_k%5ET%5Cmathbf%7Bc%7D_k%7D,%0A"></p>
+<p>where <img src="https://latex.codecogs.com/png.latex?%5Cmathbf%7Bc%7D_k"> is the <img src="https://latex.codecogs.com/png.latex?k">-th cosine basis vector. Expanding the inner products gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Aa_k%20=%0A%5Cfrac%7B%0A%20%20%20%20%5Cdisplaystyle%5Csum_%7Bn=0%7D%5E%7BN-1%7D%20X_n%0A%20%20%20%20%5Ccos%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)%0A%7D%7B%0A%20%20%20%20%5Cdisplaystyle%5Csum_%7Bn=0%7D%5E%7BN-1%7D%0A%20%20%20%20%5Ccos%5E2%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)%0A%7D.%0A"></p>
+<p>To evaluate the denominator, we use the trigonometric identity</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Ccos%5E2(%5Ctheta)%20=%20%5Cfrac%7B1+%5Ccos(2%5Ctheta)%7D%7B2%7D.%0A"></p>
+<p>Substituting this identity into the denominator yields</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0A%5Csum_%7Bn=0%7D%5E%7BN-1%7D%5Ccos%5E2%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)%0A&amp;=%20%5Csum_%7Bn=0%7D%5E%7BN-1%7D%0A%5Cfrac%7B1+%5Ccos%5Cleft(%5Cfrac%7B4%5Cpi%20kn%7D%7BN%7D%5Cright)%7D%7B2%7D%20%5C%5C%5B6pt%5D%0A&amp;=%20%5Cfrac%7BN%7D%7B2%7D%20+%0A%5Cfrac%7B1%7D%7B2%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7D%0A%5Ccos%5Cleft(%5Cfrac%7B4%5Cpi%20kn%7D%7BN%7D%5Cright).%0A%5Cend%7Baligned%7D%0A"></p>
+<p>For the interior frequencies, <img src="https://latex.codecogs.com/png.latex?1%20%5Cleq%20k%20%3C%20N/2">, the cosine terms in the second summation cancel by symmetry, leaving</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Csum_%7Bn=0%7D%5E%7BN-1%7D%5Ccos%5E2%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)%0A=%20%5Cfrac%7BN%7D%7B2%7D.%0A"></p>
+<p>Substituting this result back into the expression for <img src="https://latex.codecogs.com/png.latex?a_k"> gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cboxed%7B%0Aa_k%20=%20%5Cfrac%7B2%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7D%0AX_n%5Ccos%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)%0A%7D%0A"></p>
+<p>An similar derivation for the <img src="https://latex.codecogs.com/png.latex?b_k"> normalizing constant using the identity <img src="https://latex.codecogs.com/png.latex?%5Csin%5E2(%5Ctheta)%20=%20(1-%5Ccos(2%5Ctheta))/2"> gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cboxed%7B%0Ab_k%20=%20%5Cfrac%7B2%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7D%0AX_n%5Csin%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)%0A%7D%0A"></p>
+<p>So leading constant <img src="https://latex.codecogs.com/png.latex?2/N"> is the reciprocal of the squared Euclidean norm of the corresponding basis vector. For Gauss’s twelve observations, this constant is <img src="https://latex.codecogs.com/png.latex?2/12%20=%201/6">.</p>
+<p>The constant term (<img src="https://latex.codecogs.com/png.latex?k=0">) and Nyquist term (<img src="https://latex.codecogs.com/png.latex?k=N/2">) are exceptions. The constant basis vector consists entirely of ones, and the Nyquist basis vector alternates between <img src="https://latex.codecogs.com/png.latex?+1"> and <img src="https://latex.codecogs.com/png.latex?-1">. Both have squared Euclidean norms equal to <img src="https://latex.codecogs.com/png.latex?N">, rather than <img src="https://latex.codecogs.com/png.latex?N/2">. Their coefficients are given by</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Aa_0%20=%20%5Cfrac%7B1%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n%0A"></p>
+<p>and</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Aa_%7BN/2%7D%20=%20%5Cfrac%7B1%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n(-1)%5En.%0A"></p>
+<p>In each case, the normalization constant follows from the orthogonal projection formula. The Fourier coefficients are the coordinates of the vector of observations with respect to the orthogonal trigonometric basis.</p>
+<p><br></p>
+</section>
+<section id="discrete-fourier-transform-approach" class="level3">
+<h3 class="anchored" data-anchor-id="discrete-fourier-transform-approach"><strong>Discrete Fourier Transform Approach</strong></h3>
+<p>Using NumPy’s forward-transform convention, the DFT of the observations is</p>
+<p><img src="https://latex.codecogs.com/png.latex?F_k=%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n%20e%5E%7B-2%5Cpi%20i%20kn/N%7D,%5Cqquad%20k=0,%5Cldots,N-1."></p>
+<p>Euler’s identity gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?F_k=%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n%5Ccos%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)-i%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n%5Csin%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)."></p>
+<p>These sums look similar to the sums from the interpolation approach. The real part contains the cosine projection, and the negative imaginary part contains the sine projection. The inverse DFT is</p>
+<p><img src="https://latex.codecogs.com/png.latex?X_n=%5Cfrac%7B1%7D%7BN%7D%5Csum_%7Bk=0%7D%5E%7BN-1%7DF_k%20e%5E%7B2%5Cpi%20i%20kn/N%7D."></p>
+<p>For real observations, <img src="https://latex.codecogs.com/png.latex?F_%7BN-k%7D=%5Coverline%7BF_k%7D">. Pairing these conjugate terms in the inverse transform yields the real trigonometric representation. In particular,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Cbegin%7Baligned%7Da_0&amp;=F_0/N,%5C%5Ca_k&amp;=2%5Coperatorname%7BRe%7D(F_k)/N,%5C%5Cb_k&amp;=-2%5Coperatorname%7BIm%7D(F_k)/N,%5Cqquad%201%5Cle%20k%3CN/2,%5C%5Ca_%7BN/2%7D&amp;=F_%7BN/2%7D/N.%5Cend%7Baligned%7D"></p>
+<p>The factor of two accounts for the paired positive and negative frequency contributions. The constant and Nyquist modes are unpaired, so neither is doubled.</p>
+<p>NumPy’s <code>rfft</code> computes only the nonredundant coefficients for real input. For twelve observations it returns seven complex values, with the first and last purely real.</p>
+<div id="1173127a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:09.182625Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:09.182535Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:09.197176Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:09.196711Z&quot;}}" data-execution_count="47">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"></span>
+<span id="cb4-2">F <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.fft.rfft(X)</span>
+<span id="cb4-3">a <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> F.real <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> N</span>
+<span id="cb4-4">b <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> F.imag <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> N</span>
+<span id="cb4-5">a[[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span></span>
+<span id="cb4-6"></span>
+<span id="cb4-7"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Compare book values with interpolation and FFT results.</span></span>
+<span id="cb4-8">book_a <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">780.6</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">411.0</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">43.4</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4.3</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.1</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.3</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1</span>]</span>
+<span id="cb4-9">book_b <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [np.nan, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">720.2</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2.2</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5.5</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.3</span>, np.nan]</span>
+<span id="cb4-10"></span>
+<span id="cb4-11">b_display <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> b.copy()</span>
+<span id="cb4-12">b_display[[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.nan</span>
+<span id="cb4-13"></span>
+<span id="cb4-14">pd.DataFrame({<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"k"</span>: np.arange(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(F)), <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"a (book)"</span>: book_a,</span>
+<span id="cb4-15">              <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"a (interp)"</span>: a_coeffs.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>), <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"a (FFT)"</span>: a.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>),</span>
+<span id="cb4-16">              <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"b (book)"</span>: book_b, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"b (interp)"</span>: np.where(np.isnan(b_display), np.nan, b_coeffs).<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>),</span>
+<span id="cb4-17">              <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"b (FFT)"</span>: b_display.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)})</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="47">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">k</th>
+<th data-quarto-table-cell-role="th">a (book)</th>
+<th data-quarto-table-cell-role="th">a (interp)</th>
+<th data-quarto-table-cell-role="th">a (FFT)</th>
+<th data-quarto-table-cell-role="th">b (book)</th>
+<th data-quarto-table-cell-role="th">b (interp)</th>
+<th data-quarto-table-cell-role="th">b (FFT)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">0</th>
+<td>0</td>
+<td>780.6</td>
+<td>780.6</td>
+<td>780.6</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">1</th>
+<td>1</td>
+<td>-411.0</td>
+<td>-411.0</td>
+<td>-411.0</td>
+<td>-720.2</td>
+<td>-720.2</td>
+<td>-720.2</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">2</th>
+<td>2</td>
+<td>43.4</td>
+<td>43.4</td>
+<td>43.4</td>
+<td>-2.2</td>
+<td>-2.2</td>
+<td>-2.2</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">3</th>
+<td>3</td>
+<td>-4.3</td>
+<td>-4.3</td>
+<td>-4.3</td>
+<td>5.5</td>
+<td>5.5</td>
+<td>5.5</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">4</th>
+<td>4</td>
+<td>-1.1</td>
+<td>-1.1</td>
+<td>-1.1</td>
+<td>-1.0</td>
+<td>-1.0</td>
+<td>-1.0</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">5</th>
+<td>5</td>
+<td>0.3</td>
+<td>0.3</td>
+<td>0.3</td>
+<td>-0.3</td>
+<td>-0.3</td>
+<td>-0.3</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">6</th>
+<td>6</td>
+<td>0.1</td>
+<td>0.1</td>
+<td>0.1</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Both numerical approaches reproduce the coefficients in Table 1.2 to the displayed precision.</p>
+<p><br></p>
+</section>
+<section id="reconstructing-the-interpolating-function" class="level3">
+<h3 class="anchored" data-anchor-id="reconstructing-the-interpolating-function"><strong>Reconstructing the Interpolating Function</strong></h3>
+<p>Now that we have the coefficients, we can evaluate <img src="https://latex.codecogs.com/png.latex?f(%5Ctheta)"> at any ascension To reproduce DFTOM Figure 1.2.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://www.jtrive.com/posts/gauss-fft/dft-owners-manual-2.jpeg" class="img-fluid figure-img" style="width:60.0%"></p>
+<figcaption>DFTOM Figure 1.2</figcaption>
+</figure>
+</div>
+<p>We evaluate the function over a grid of <img src="https://latex.codecogs.com/png.latex?%5Ctheta"> values.</p>
+<div id="e6bd2e99" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:09.198304Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:09.198207Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:09.365775Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:09.365194Z&quot;}}" data-execution_count="91">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"></span>
+<span id="cb5-2">theta_grid <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linspace(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">360</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">721</span>)</span>
+<span id="cb5-3">t_grid <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.deg2rad(theta_grid)</span>
+<span id="cb5-4">k <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(a))</span>
+<span id="cb5-5"></span>
+<span id="cb5-6">components <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (</span>
+<span id="cb5-7">    a[:, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">None</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.cos(k[:, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">None</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> t_grid) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> b[:, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">None</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.sin(k[:, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">None</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> t_grid)</span>
+<span id="cb5-8">)</span>
+<span id="cb5-9"></span>
+<span id="cb5-10">f <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> components.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>(axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>)</span>
+<span id="cb5-11"></span>
+<span id="cb5-12">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">9</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>), tight_layout<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>)</span>
+<span id="cb5-13">ax.plot(theta_grid, f, linewidth<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.5</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#E02C70"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Interpolant"</span>)</span>
+<span id="cb5-14">ax.scatter(theta, X, marker<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"x"</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Observations"</span>, zorder<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span>
+<span id="cb5-15">ax.set_xticks(np.arange(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">361</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">30</span>))</span>
+<span id="cb5-16">ax.set_xlim(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">360</span>)</span>
+<span id="cb5-17">ax.set_xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Ascension (degrees)"</span>)</span>
+<span id="cb5-18">ax.set_ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Declination (arcminutes)"</span>)</span>
+<span id="cb5-19">ax.set_title(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Trigonometric interpolation of Pallas observations (DFTOM, Figure 1.2)"</span>, fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>)</span>
+<span id="cb5-20">ax.xaxis.set_ticks_position(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"none"</span>)</span>
+<span id="cb5-21">ax.yaxis.set_ticks_position(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"none"</span>)</span>
+<span id="cb5-22">ax.grid(alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.3</span>)</span>
+<span id="cb5-23">ax.legend()</span>
+<span id="cb5-24">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-5-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><br></p>
+</section>
+<section id="examining-the-individual-frequency-components" class="level3">
+<h3 class="anchored" data-anchor-id="examining-the-individual-frequency-components"><strong>Examining the Individual Frequency Components</strong></h3>
+<p>Each frequency contributes a function</p>
+<p><img src="https://latex.codecogs.com/png.latex?g_k(%5Ctheta)=a_k%5Ccos(2%5Cpi%20k%5Ctheta/360)+b_k%5Csin(2%5Cpi%20k%5Ctheta/360)."></p>
+<p>For the constant and Nyquist modes we set the absent sine coefficient to be zero. The amplitude of each component is <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7Ba_k%5E2+b_k%5E2%7D">. Plotting the components separately makes the relative importance of each frequency apparent. The facets below share a vertical scale so their magnitudes can be compared directly.</p>
+<div id="3150b332" class="cell" data-execution_count="75">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1">a[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="75">
+<pre><code>np.float64(780.5833333333334)</code></pre>
+</div>
+</div>
+<div id="8dc7a87e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:09.367085Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:09.366984Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:09.816379Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:09.815785Z&quot;}}" data-execution_count="90">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"></span>
+<span id="cb8-2">fig, axes <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">11</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">9</span>), sharex<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, sharey<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, tight_layout<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>)</span>
+<span id="cb8-3"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> jj, ax <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">enumerate</span>(axes.flat):</span>
+<span id="cb8-4">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> jj <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(k):</span>
+<span id="cb8-5">        ax.axis(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"off"</span>)</span>
+<span id="cb8-6">        <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">continue</span></span>
+<span id="cb8-7"></span>
+<span id="cb8-8">    ax.plot(theta_grid, components[jj], color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#E02C70"</span>, linewidth<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.5</span>)</span>
+<span id="cb8-9">    ax.axhline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"gray"</span>, linewidth<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.6</span>)</span>
+<span id="cb8-10">    ax.set_title(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Mode k=</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>jj<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">: Amplitude = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>np<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>hypot(a[jj], b[jj])<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>, fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>)</span>
+<span id="cb8-11">    ax.xaxis.set_ticks_position(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"none"</span>)</span>
+<span id="cb8-12">    ax.yaxis.set_ticks_position(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"none"</span>)</span>
+<span id="cb8-13">    ax.tick_params(axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"x"</span>, which<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"major"</span>, direction<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'in'</span>, labelsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>)</span>
+<span id="cb8-14">    ax.tick_params(axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"y"</span>, which<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"major"</span>, direction<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'in'</span>, labelsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>)</span>
+<span id="cb8-15">    ax.set_xticks([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">90</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">180</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">270</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">360</span>])</span>
+<span id="cb8-16">    ax.grid(alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.4</span>)</span>
+<span id="cb8-17"></span>
+<span id="cb8-18">fig.supxlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Ascension (degrees)"</span>, fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, weight<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"bold"</span>)</span>
+<span id="cb8-19">fig.supylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Contribution (arcminutes)"</span>, fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, weight<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"bold"</span>)</span>
+<span id="cb8-20">fig.tight_layout()</span>
+<span id="cb8-21">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-7-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The constant component is ~approximately ~781 arcminutes, and the fundamental mode has amplitude ~approximately ~829 arcminutes. The second mode has amplitude of only about 43 arcminutes, and the remaining modes are even smaller. Most of the variation in the data can be explained by the fundamental mode.</p>
+<p>We can make this more explicit by progressively adding frequency components. Define the partial reconstruction</p>
+<p><img src="https://latex.codecogs.com/png.latex?f_m(%5Ctheta)=%5Csum_%7Bk=0%7D%5E%7Bm%7Dg_k(%5Ctheta),%5Cqquad%20m=0,%5Cldots,6."></p>
+<p>The first reconstruction is simply the mean of the original data. Subsequent reconstructions introduce increasingly fine-scale variation.</p>
+<div id="d532611e" class="cell" data-execution_count="89">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"></span>
+<span id="cb9-2">partial <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.cumsum(components, axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>)</span>
+<span id="cb9-3"></span>
+<span id="cb9-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Relative L2 reconstruction error.</span></span>
+<span id="cb9-5">relative_error <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (</span>
+<span id="cb9-6">    np.linalg.norm(partial <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> partial[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>], axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> np.linalg.norm(partial[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>])</span>
+<span id="cb9-7">)</span>
+<span id="cb9-8"></span>
+<span id="cb9-9">fig, axes <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(</span>
+<span id="cb9-10">    <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">11</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">11</span>), sharex<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, sharey<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, tight_layout<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span></span>
+<span id="cb9-11">)</span>
+<span id="cb9-12"></span>
+<span id="cb9-13"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> m, ax <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">enumerate</span>(axes.flat):</span>
+<span id="cb9-14">    ax.plot(theta_grid, partial[m], color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#E02C70"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Modes 0–</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>m<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb9-15">    ax.scatter(theta, X, marker<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"x"</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>, s<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">25</span>)</span>
+<span id="cb9-16">    ax.set_title(</span>
+<span id="cb9-17">        <span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Reconstruction through k=</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>m<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">\n</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span></span>
+<span id="cb9-18">        <span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Relative Error: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>relative_error[m]<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>,</span>
+<span id="cb9-19">        fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span></span>
+<span id="cb9-20">    )</span>
+<span id="cb9-21">    ax.xaxis.set_ticks_position(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"none"</span>)</span>
+<span id="cb9-22">    ax.yaxis.set_ticks_position(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"none"</span>)</span>
+<span id="cb9-23">    ax.tick_params(axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"x"</span>, which<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"major"</span>, direction<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'in'</span>, labelsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>)</span>
+<span id="cb9-24">    ax.tick_params(axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"y"</span>, which<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"major"</span>, direction<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'in'</span>, labelsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>)</span>
+<span id="cb9-25">    ax.set_xticks([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">90</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">180</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">270</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">360</span>])</span>
+<span id="cb9-26">    ax.grid(alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.4</span>)</span>
+<span id="cb9-27"></span>
+<span id="cb9-28">fig.supxlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Ascension (degrees)"</span>, fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, weight<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"bold"</span>)</span>
+<span id="cb9-29">fig.supylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Declination (arcminutes)"</span>, fontsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, weight<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"bold"</span>)</span>
+<span id="cb9-30">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-8-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The first two modes already capture the broad shape of the observations. The higher modes are necessary to reproduce every observation exactly, but their contributions are relatively small. This is a simple illustration of spectral decomposition: The same data can be described either by their values at individual angles or by their contributions at different frequencies.</p>
+<p><br></p>
+</section>
+<section id="the-fft" class="level3">
+<h3 class="anchored" data-anchor-id="the-fft"><strong>The FFT</strong></h3>
+<p>The FFT is a family of algorithms for computing the DFT efficiently. A direct evaluation of the DFT requires on the order of <img src="https://latex.codecogs.com/png.latex?N%5E2"> operations, whereas standard FFT algorithms achieve <img src="https://latex.codecogs.com/png.latex?O(N%5Clog%20N)"> complexity for suitable factorizations of the transform length. A generic dense linear solve requires <img src="https://latex.codecogs.com/png.latex?O(N%5E3)"> operations, although we reduce that cost significantly by exploiting the orthogonality of our matrix.</p>
+<p>DFTOM describes how Gauss split the twelve coefficient problem into smaller problems by exploiting trigonometric symmetries. To illustrate the relationship with a modern FFT, consider splitting the DFT sum into even and odd sample indices (this is a modern radix-2 illustration, not a reproduction of Gauss’s exact algorithm):</p>
+<p><img src="https://latex.codecogs.com/png.latex?F_k=%5Csum_%7Bm=0%7D%5E%7BN/2-1%7DX_%7B2m%7De%5E%7B-2%5Cpi%20i%20km/(N/2)%7D+e%5E%7B-2%5Cpi%20i%20k/N%7D%5Csum_%7Bm=0%7D%5E%7BN/2-1%7DX_%7B2m+1%7De%5E%7B-2%5Cpi%20i%20km/(N/2)%7D."></p>
+<p>If <img src="https://latex.codecogs.com/png.latex?E_k"> and <img src="https://latex.codecogs.com/png.latex?O_k"> denote the two smaller DFTs, then</p>
+<p><img src="https://latex.codecogs.com/png.latex?F_k=E_k+e%5E%7B-2%5Cpi%20i%20k/N%7DO_k,%5Cqquad%20F_%7Bk+N/2%7D=E_k-e%5E%7B-2%5Cpi%20i%20k/N%7DO_k."></p>
+<p>The same smaller transforms can be reused to obtain both halves of the result.</p>
+<div id="5ea38cb5" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-06T16:22:10.114473Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-06T16:22:10.114322Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-06T16:22:10.118600Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-06T16:22:10.117923Z&quot;}}" data-execution_count="94">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"></span>
+<span id="cb10-2">E <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.fft.fft(X[::<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>])</span>
+<span id="cb10-3"></span>
+<span id="cb10-4">O <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.fft.fft(X[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>::<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>])</span>
+<span id="cb10-5"></span>
+<span id="cb10-6">w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.exp(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">2j</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.pi <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.arange(N <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">//</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> N)</span>
+<span id="cb10-7"></span>
+<span id="cb10-8">F_split <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.r_[E <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> O, E <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> O]</span>
+<span id="cb10-9"></span>
+<span id="cb10-10">np.testing.assert_allclose(F_split, np.fft.fft(X), atol<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1e-10</span>)</span>
+<span id="cb10-11"></span>
+<span id="cb10-12"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"The split transform agrees with NumPy's full FFT."</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>The split transform agrees with NumPy's full FFT.</code></pre>
+</div>
+</div>
+<p><br></p>
+<p>Trigonometric interpolation is a less prominent introduction to the FFT than spectral analysis or fast convolution. In signal processing, we often compute a DFT to identify frequency content or filter a signal. In loss modeling, we can exploit the convolution theorem to compute aggregate loss distributions. What is appealing about Gauss’s example is that the entire problem can be understood as a change of basis: Twelve observations are represented by twelve real coefficients, and the FFT provides an efficient means of computing those coefficients. As with the Singular Value Decomposition (SVD), we can approximate the original data using a subset of orthogonal components, but the Fourier basis is fixed rather than derived from the data. The resulting representation gives us a continuous periodic interpolating function as well as insight into the frequency structure of the observations.</p>
+</section>
+<section id="references" class="level3">
+<h3 class="anchored" data-anchor-id="references"><strong>References</strong></h3>
+<ul>
+<li>Briggs, W. L., and Henson, V. E. (1995). <em>The DFT: An Owner’s Manual for the Discrete Fourier Transform</em>. SIAM. Chapter 1, pp.&nbsp;4–7 (source of the Pallas observations, coefficients, and original figure).</li>
+<li>Heideman, M. T., Johnson, D. H., and Burrus, C. S. (1985). Gauss and the history of the fast Fourier transform. <em>Archive for History of Exact Sciences</em>, 34, 265–277. (Historical background).<br>
+Brunton, S. L., &amp; Kutz, J. N. (2022). <em>Data-Driven Science and Engineering: Machine Learning, Dynamical Systems, and Control</em> (2nd ed.). Cambridge University Press (Derivation of DFT coefficients).</li>
+<li>Cooley, J. W., and Tukey, J. W. (1965). An algorithm for the machine calculation of complex Fourier series. <em>Mathematics of Computation</em>, 19, 297–301.</li>
+<li><a href="https://numpy.org/doc/stable/reference/routines.fft.html">NumPy discrete Fourier transform documentation</a> (transform conventions).</li>
+</ul>
+
+
+</section>
+
+ ]]></description>
+  <category>Statistical Modeling</category>
+  <category>Python</category>
+  <guid>https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation.html</guid>
+  <pubDate>Tue, 22 Dec 2026 06:00:00 GMT</pubDate>
+</item>
 <item>
   <title>Frequentism and Bayesianism - A Python-driven Primer</title>
   <link>https://www.jtrive.com/posts/frequentism-bayesianism/frequentism-bayesianism.html</link>
@@ -21434,48 +22738,6 @@ font-style: inherit;">;</span></span></code></pre></div></div>
  ]]></description>
   <category>Statistical Modeling</category>
   <guid>https://www.jtrive.com/posts/poisson-binomial/poisson-binomial.html</guid>
-  <pubDate>Thu, 01 Feb 2024 06:00:00 GMT</pubDate>
-</item>
-<item>
-  <title>The Buried Assumption in Constant Dispersion Tweedie Models</title>
-  <link>https://www.jtrive.com/posts/tweedie-dispersion/tweedie-dispersion.html</link>
-  <description><![CDATA[ 
-
-
-
-
-
-<p>Instead of building separate models for claim frequency and claim severity, the Tweedie distribution can be used to model pure premium directly. The Tweedie family of distributions are Exponential Dispersion Models with variance function <img src="https://latex.codecogs.com/png.latex?V(%5Cmu)%20=%20%5Cmu%5E%7Bp%7D"> where <img src="https://latex.codecogs.com/png.latex?1%20%5Clt%20p%20%5Clt%202">.</p>
-<p>However, the Tweedie distribution has an important limitation: Buried in the model parameterization is the assumption of positive correlation between claim frequency and severity. Put another way, as commonly implemented within various GLM frameworks, the Tweedie distribution assumes that each covariate impacts frequency and severity in the same direction.</p>
-<p>Tweedie is a compund Poisson-gamma process, where claim frequency is assumed to follow Poisson distribution and claim severity assumed to follow a gamma distribution (conditional on the occurrence of a claim). In the original <a href="https://www.casact.org/sites/default/files/old/astin_vol32no1_143.pdf">Smyth and Jorgensen paper</a>, the Tweedie distribution is parameterized as follows:</p>
-<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cmu%20=%20%5Clambda%20%5Ccdot%20%5Calpha%20%5Ccdot%20%5Ctheta;%20%5Chspace%7B.75em%7D%20p%20=%20%5Cfrac%7B%5Calpha%20+%202%7D%7B%5Calpha%20+%201%7D;%20%5Chspace%7B.75em%7D%20%5Cphi%20=%20%5Cfrac%7B%5Clambda%5E%7B1%20-%20p%7D%20%5Ccdot%20(%5Calpha%20%5Ccdot%20%5Ctheta)%5E%7B2%20-%20p%7D%7D%7B2%20-%20p%7D%0A"></p>
-<p>Where:</p>
-<ul>
-<li><img src="https://latex.codecogs.com/png.latex?%5Clambda"> is the mean of the underlying Poisson distribution.</li>
-<li><img src="https://latex.codecogs.com/png.latex?%5Calpha"> is the gamma distribution shape parameter.</li>
-<li><img src="https://latex.codecogs.com/png.latex?%5Ctheta"> is the gamma distribution scale parameter.</li>
-<li><img src="https://latex.codecogs.com/png.latex?p"> is constant across the dataset, specified by the user. Since <img src="https://latex.codecogs.com/png.latex?%5Calpha%20%5Cgt%200">, <img src="https://latex.codecogs.com/png.latex?1%20%5Clt%20p%20%5Clt%202">.</li>
-</ul>
-<p>Because <img src="https://latex.codecogs.com/png.latex?p"> is constant, we have:</p>
-<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cphi%20%5Csim%20%5Cfrac%7B(%5Calpha%20%5Ccdot%20%5Ctheta)%5E%7B2%20-%20p%7D%7D%7B%5Clambda%5E%7Bp-1%7D%7D%0A"></p>
-<p><img src="https://latex.codecogs.com/png.latex?%5Cphi"> is proportional to the mean severity raised to some positive power divided by the mean frequency raised to some positive power. If <img src="https://latex.codecogs.com/png.latex?%5Cphi"> is assumed to be constant across the dataset (as is the default assumption in many popular libraries such as scikit-learn and statsmodels), any factor that increases mean severity must also increase mean frequency. To ensure that <img src="https://latex.codecogs.com/png.latex?%5Cphi"> remains constant, mean frequency and mean severity must move in the same direction. However, the assumption that frequency and severity move in the same direction is often unrealistic. Think of how auto claims are usually distributed: A large number of low severity claims, along with fewer of high severity.</p>
-<p>The Tweedie distribution can still be used in situations in which frequency and severity move in opposite directions, as long as <img src="https://latex.codecogs.com/png.latex?%5Cphi"> and <img src="https://latex.codecogs.com/png.latex?%5Cmu"> are modeled together. This is referred to as a double GLM, and is outlined in the Smyth and Jorgensen paper. If the dispersion parameter is allowed to vary across the dataset, the assumption of positive association between frequency and severity no longer applies.</p>
-<p>Fitting a Tweedie double GLM can be accomplished as follows:</p>
-<ol type="1">
-<li><p>Using pure premium as the target, fit a Tweedie GLM for the mean. The weight is exposures divided by <img src="https://latex.codecogs.com/png.latex?%5Cphi">, where initially <img src="https://latex.codecogs.com/png.latex?%5Cphi%20=%201"> for all inputs.</p></li>
-<li><p>Calculate the weighted deviance for each record. The sum of these unit deviances equals the total deviance for the initial model for the mean.</p></li>
-<li><p>Fit a gamma GLM for dispersion. The target variable is the unit deviance with each record given equal weight. The predictions from this model represent the new per observation dispersion.</p></li>
-<li><p>Re-fit the GLM for the mean from step 1., this time using the dispersion parameters obtained in step 3. The weight for this GLM is exposure divided by the new dispersion parameters.</p></li>
-</ol>
-<p>This is straightforward to implement, and is left as an exercise for the reader. For R users, the <a href="https://cran.r-project.org/web/packages/dglm/dglm.pdf">dglm package</a> is available.</p>
-<p>I recall a few years back it wasn’t possible to set <code>p</code> to a variable when using the dglm package; <code>p</code> had to be hard-coded with a scalar value, which was inconvenient if you wanted to evaluate a number of Tweedie models with different <code>p</code>s in an iterative fashion. A work-around was proposed <a href="https://stackoverflow.com/questions/28810479/package-dglm-in-r">here</a>, but the package creator may have since incorporated the update into the codebase.</p>
-
-
-
- ]]></description>
-  <category>Statistical Modeling</category>
-  <category>Actuarial</category>
-  <guid>https://www.jtrive.com/posts/tweedie-dispersion/tweedie-dispersion.html</guid>
   <pubDate>Thu, 01 Feb 2024 06:00:00 GMT</pubDate>
 </item>
 </channel>
