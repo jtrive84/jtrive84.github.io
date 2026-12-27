@@ -20,7 +20,7 @@
 
 
 
-<p>A few years back, Veratasium put out a video titled <a href="https://www.youtube.com/watch?v=nmgFG7PUHfo"><em>The Most Underrated Algorithm</em></a>, an excellent piece highlighting the Fast Fourier Transform (FFT). Near the end, the host Derek mentioned that Gauss came up with an equivalent to the Fast Fourier Transform in 1805 as a hand calculation shortcut for interpolating asteroid orbits, but never published it. This would imply Gauss invented the shortcut to compute a Fourier transform before Fourier had formally introduced the concept in 1807. This really piqued my interest and I had every intention of learning more about Gauss’s discovery, but it fell of my radar.</p>
+<p>A few years back, Veritasium put out a video titled <a href="https://www.youtube.com/watch?v=nmgFG7PUHfo"><em>The Most Underrated Algorithm</em></a>, an excellent piece highlighting the Fast Fourier Transform (FFT). Near the end, the host Derek mentioned that Gauss came up with an equivalent to the Fast Fourier Transform in 1805 as a hand calculation shortcut for interpolating asteroid orbits, but never published it. This would imply Gauss invented the shortcut to compute a Fourier transform before Fourier presented his seminal work on heat propagation in 1807. This really piqued my interest and I had every intention of learning more about Gauss’s discovery, but it fell off my radar.</p>
 <p>More recently, I’ve been working through Briggs and Henson’s <a href="https://epubs.siam.org/doi/10.1137/1.9781611971514"><em>The DFT: An Owner’s Manual for the Discrete Fourier Transform</em></a> (henceforth the DFTOM) for background on the FFT. The first chapter provides a historical introduction to what would become known as Fourier Analysis. The authors point out that in the mid-18th century, Euler, Lagrange, and Clairaut proposed that data taken from observations could be approximated by linear combinations of periodic functions. The calculation of the coefficients associated with these trigonometric expansions led to a computation that we would identify today as a discrete Fourier Transform. Gauss’s own work on trigonometric interpolation also contained the discrete Fourier Transform, and it also contains the first clear use of the FFT. The authors go on in some detail to describe the problem Gauss was working on, the dataset he used, as well as his solution.</p>
 <p>For a more detailed overview of Gauss’s contribution to Fourier Analysis as well as further historical context, checkout <a href="https://www.cis.rit.edu/class/simg716/Gauss_History_FFT.pdf"><em>Gauss and the History of the Fast Fourier Transform</em></a>.</p>
 <p>The FFT is usually introduced in the context of signal processing, but its origins can be traced to a problem in astronomy. In 1801, Giuseppe Piazzi discovered the asteroid Ceres. After a short period of observation, Ceres became difficult to observe, so Gauss used the available measurements to determine an orbit that enabled astronomers to recover it. Around the same period, Gauss investigated trigonometric interpolation using observations of the asteroid Pallas. It is this second problem that we reproduce here, following the example from the DFTOM, pp.&nbsp;4-7.</p>
@@ -208,7 +208,7 @@ font-style: inherit;">"Declination (arcminutes)"</span>: X})</span></code></pre>
 <p>whereas the corresponding cosine alternates between <img src="https://latex.codecogs.com/png.latex?+1"> and <img src="https://latex.codecogs.com/png.latex?-1">. The sine coefficient cannot be identified from these samples. The conventional even-length trigonometric interpolant omits it.</p>
 <p>To determine the twelve coefficients we impose twelve conditions:</p>
 <p><img src="https://latex.codecogs.com/png.latex?f(%5Ctheta_n)=X_n,%5Cqquad%20n=0,%5Cldots,11."></p>
-<p>Since we require exact agreement at the observed points, this is an interpolation problem rather than regression problem. Between observations, the curve is a model-based estimate.</p>
+<p>Since we require exact agreement at the observed points, this is an interpolation problem rather than a regression problem. Between observations, the curve is a model-based estimate.</p>
 <p>Although the basis functions are nonlinear in ascension, the unknown coefficients enter linearly. Define <img src="https://latex.codecogs.com/png.latex?t_n=2%5Cpi%5Ctheta_n/360"> and the coefficient vector</p>
 <p><img src="https://latex.codecogs.com/png.latex?%5Cboldsymbol%7Bc%7D=%5Ba_0,a_1,b_1,a_2,b_2,%5Cldots,a_5,b_5,a_6%5D%5ET."></p>
 <p>The interpolation conditions can be expressed as</p>
@@ -401,7 +401,7 @@ b_coeffs:
 <p><img src="https://latex.codecogs.com/png.latex?%0A%5Cboxed%7B%0Aa_k%20=%20%5Cfrac%7B2%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7D%0AX_n%5Ccos%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)%0A%7D%0A"></p>
 <p>An similar derivation for the <img src="https://latex.codecogs.com/png.latex?b_k"> normalizing constant using the identity <img src="https://latex.codecogs.com/png.latex?%5Csin%5E2(%5Ctheta)%20=%20(1-%5Ccos(2%5Ctheta))/2"> gives</p>
 <p><img src="https://latex.codecogs.com/png.latex?%0A%5Cboxed%7B%0Ab_k%20=%20%5Cfrac%7B2%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7D%0AX_n%5Csin%5Cleft(%5Cfrac%7B2%5Cpi%20kn%7D%7BN%7D%5Cright)%0A%7D%0A"></p>
-<p>So leading constant <img src="https://latex.codecogs.com/png.latex?2/N"> is the reciprocal of the squared Euclidean norm of the corresponding basis vector. For Gauss’s twelve observations, this constant is <img src="https://latex.codecogs.com/png.latex?2/12%20=%201/6">.</p>
+<p>So the leading constant <img src="https://latex.codecogs.com/png.latex?2/N"> is the reciprocal of the squared Euclidean norm of the corresponding basis vector. For Gauss’s twelve observations, this constant is <img src="https://latex.codecogs.com/png.latex?2/12%20=%201/6">.</p>
 <p>The constant term (<img src="https://latex.codecogs.com/png.latex?k=0">) and Nyquist term (<img src="https://latex.codecogs.com/png.latex?k=N/2">) are exceptions. The constant basis vector consists entirely of ones, and the Nyquist basis vector alternates between <img src="https://latex.codecogs.com/png.latex?+1"> and <img src="https://latex.codecogs.com/png.latex?-1">. Both have squared Euclidean norms equal to <img src="https://latex.codecogs.com/png.latex?N">, rather than <img src="https://latex.codecogs.com/png.latex?N/2">. Their coefficients are given by</p>
 <p><img src="https://latex.codecogs.com/png.latex?%0Aa_0%20=%20%5Cfrac%7B1%7D%7BN%7D%5Csum_%7Bn=0%7D%5E%7BN-1%7DX_n%0A"></p>
 <p>and</p>
@@ -654,7 +654,7 @@ font-style: inherit;">1</span>)})</span></code></pre></div></div>
 </section>
 <section id="reconstructing-the-interpolating-function" class="level3">
 <h3 class="anchored" data-anchor-id="reconstructing-the-interpolating-function"><strong>Reconstructing the Interpolating Function</strong></h3>
-<p>Now that we have the coefficients, we can evaluate <img src="https://latex.codecogs.com/png.latex?f(%5Ctheta)"> at any ascension To reproduce DFTOM Figure 1.2.</p>
+<p>Now that we have the coefficients, we can evaluate <img src="https://latex.codecogs.com/png.latex?f(%5Ctheta)"> at any ascension to reproduce DFTOM Figure 1.2.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="https://www.jtrive.com/posts/gauss-fft/dft-owners-manual-2.jpeg" class="img-fluid figure-img" style="width:75.0%"></p>
@@ -800,7 +800,7 @@ font-style: inherit;">0.3</span>)</span>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-5-output-1.png" class="img-fluid figure-img"></p>
+<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-6-output-1.png" class="img-fluid figure-img"></p>
 </figure>
 </div>
 </div>
@@ -989,7 +989,7 @@ font-style: inherit;">"bold"</span>)</span>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-6-output-1.png" class="img-fluid figure-img"></p>
+<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-7-output-1.png" class="img-fluid figure-img"></p>
 </figure>
 </div>
 </div>
@@ -997,7 +997,8 @@ font-style: inherit;">"bold"</span>)</span>
 <p>The constant component is ~781 arcminutes, and the fundamental mode has amplitude ~829 arcminutes. The second mode has amplitude of only about 43 arcminutes, and the remaining modes are even smaller. Most of the variation in the data can be explained by the fundamental mode.</p>
 <p>We can make this more explicit by progressively adding frequency components. Define the partial reconstruction</p>
 <p><img src="https://latex.codecogs.com/png.latex?f_m(%5Ctheta)=%5Csum_%7Bk=0%7D%5E%7Bm%7Dg_k(%5Ctheta),%5Cqquad%20m=0,%5Cldots,6."></p>
-<p>The first reconstruction is simply the mean of the original data, and subsequent reconstructions introduce increasingly fine-scale variation.</p>
+<p>The first reconstruction is simply the mean of the original data, and subsequent reconstructions introduce increasingly fine-scale variation. The relative error value in each facet calculates the difference between the mode <img src="https://latex.codecogs.com/png.latex?m"> and complete interpolating functions:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cvarepsilon_m%20=%0A%5Cfrac%7B%5ClVert%20%5Cmathbf%7Bf%7D%20-%20%5Cmathbf%7Bf%7D_m%20%5CrVert_2%7D%0A%7B%5ClVert%20%5Cmathbf%7Bf%7D%20%5CrVert_2%7D%0A"></p>
 <div id="d532611e" class="cell" data-execution_count="96">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"></span>
 <span id="cb7-2">partial <span class="op" style="color: #5E5E5E;
@@ -1010,7 +1011,7 @@ font-style: inherit;">0</span>)</span>
 <span id="cb7-3"></span>
 <span id="cb7-4"><span class="co" style="color: #5E5E5E;
 background-color: null;
-font-style: inherit;"># Relative L2 reconstruction error.</span></span>
+font-style: inherit;"># L2 reconstruction error.</span></span>
 <span id="cb7-5">relative_error <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span> (</span>
@@ -1208,7 +1209,7 @@ font-style: inherit;">"bold"</span>)</span>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-7-output-1.png" class="img-fluid figure-img"></p>
+<p><img src="https://www.jtrive.com/posts/gauss-fft/gauss-trigonometric-interpolation_files/figure-html/cell-8-output-1.png" class="img-fluid figure-img"></p>
 </figure>
 </div>
 </div>
@@ -1294,7 +1295,8 @@ font-style: inherit;">"The split transform agrees with NumPy's full FFT."</span>
 <ul>
 <li>Briggs, W. L., and Henson, V. E. (1995). <em>The DFT: An Owner’s Manual for the Discrete Fourier Transform</em>. SIAM. Chapter 1, pp.&nbsp;4–7 (source of the Pallas observations, coefficients, and original figure).</li>
 <li>Heideman, M. T., Johnson, D. H., and Burrus, C. S. (1985). Gauss and the history of the fast Fourier transform. <em>Archive for History of Exact Sciences</em>, 34, 265–277. (Historical background).<br>
-Brunton, S. L., &amp; Kutz, J. N. (2022). <em>Data-Driven Science and Engineering: Machine Learning, Dynamical Systems, and Control</em> (2nd ed.). Cambridge University Press (Derivation of DFT coefficients).</li>
+</li>
+<li>Brunton, S. L., &amp; Kutz, J. N. (2022). <em>Data-Driven Science and Engineering: Machine Learning, Dynamical Systems, and Control</em> (2nd ed.). Cambridge University Press (Derivation of DFT coefficients).</li>
 <li>Cooley, J. W., and Tukey, J. W. (1965). An algorithm for the machine calculation of complex Fourier series. <em>Mathematics of Computation</em>, 19, 297–301.</li>
 <li><a href="https://numpy.org/doc/stable/reference/routines.fft.html">NumPy discrete Fourier transform documentation</a> (transform conventions).</li>
 </ul>
