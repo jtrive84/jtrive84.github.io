@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-20">
+<meta name="description" content="How the sine and cosine coefficients of a real signal become the complex coefficients of the discrete Fourier transform.">
+
+<title>From Real to Complex: Understanding the DFT – The Pleasure of Finding Things Out by James Triveri</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bfab7a599fae98b034a63943fa64fa68.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-a2ffb2986487834533dd333499c4544d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">The Pleasure of Finding Things Out by James Triveri</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About Me</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jtrive84/"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jamestriveri/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="../../index.xml"> <i class="bi bi-rss" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">From Real to Complex: Understanding the DFT</h1>
+                  <div>
+        <div class="description">
+          How the sine and cosine coefficients of a real signal become the complex coefficients of the discrete Fourier transform.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">Python</div>
+                <div class="quarto-category">Fourier Analysis</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 20, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+<p>When I got to the Fourier series in Brunton and Kutz’s <em>Data-Driven Science and Engineering</em>, I was comfortable with the real Fourier series. What initially threw me was the appearance of complex coefficients. If we can already represent a function as a weighted sum of sines and cosines, how do we arrive at a representation involving complex exponentials and complex-valued coefficients?</p>
+<p>For example, say I sample the following function at <span class="math inline">\(t_n=2\pi n/8\)</span> for <span class="math inline">\(n=0,\ldots,7\)</span>.</p>
+<p><span class="math display">\[
+f(t)=2+3\cos t+4\sin t.
+\]</span></p>
+<p>The cosine and sine weights are <span class="math inline">\(3\)</span> and <span class="math inline">\(4\)</span>. But the discrete Fourier transform (DFT) gives <span class="math inline">\(12-16i\)</span> at index <span class="math inline">\(1\)</span> and <span class="math inline">\(12+16i\)</span> at index <span class="math inline">\(7\)</span>. Where did these numbers come from?</p>
+<p>Starting with the familiar sine and cosine representation, we’ll use Euler’s identity to demonstrate how complex coefficients and negative frequencies arise, and how both representations encode the same information.</p>
+<section id="the-real-fourier-series" class="level3">
+<h3 class="anchored" data-anchor-id="the-real-fourier-series"><strong>1. The real Fourier series</strong></h3>
+<p>Consider a real-valued, <span class="math inline">\(2\pi\)</span>-periodic function with Fourier series</p>
+<p><span class="math display">\[
+f(t)=\frac{a_0}{2}+\sum_{k=1}^{\infty}
+\left[a_k\cos(kt)+b_k\sin(kt)\right].
+\]</span></p>
+<p>For each positive integer <span class="math inline">\(k\)</span>, we obtain <span class="math inline">\(a_k\)</span> and <span class="math inline">\(b_k\)</span> by projecting <span class="math inline">\(f\)</span> onto the cosine and sine at that frequency. We’ll use the following inner product for real-valued functions on <span class="math inline">\([-\pi,\pi]\)</span>.</p>
+<p><span class="math display">\[
+\langle f,g\rangle=\int_{-\pi}^{\pi}f(t)g(t)\,dt.
+\]</span></p>
+<p>For an orthogonal basis, we find each coefficient by dividing the inner product by the squared norm of the corresponding basis function. For <span class="math inline">\(k&gt;0\)</span>, both squared norms equal <span class="math inline">\(\pi\)</span>.</p>
+<p><span class="math display">\[
+\int_{-\pi}^{\pi}\cos^2(kt)\,dt
+=\int_{-\pi}^{\pi}\sin^2(kt)\,dt
+=\pi.
+\]</span></p>
+<p>Substituting this value into the projection formulas gives</p>
+<p><span class="math display">\[
+\begin{aligned}
+a_k
+&amp;=\frac{\langle f,\cos(kt)\rangle}{\|\cos(kt)\|^2}
+=\frac{1}{\pi}\int_{-\pi}^{\pi}f(t)\cos(kt)\,dt,\\[8pt]
+b_k
+&amp;=\frac{\langle f,\sin(kt)\rangle}{\|\sin(kt)\|^2}
+=\frac{1}{\pi}\int_{-\pi}^{\pi}f(t)\sin(kt)\,dt.
+\end{aligned}
+\]</span></p>
+<p>The constant function <span class="math inline">\(1\)</span> has squared norm <span class="math inline">\(2\pi\)</span>, so its coefficient is the mean of <span class="math inline">\(f\)</span> over one period,</p>
+<p><span class="math display">\[
+\frac{a_0}{2}=\frac{1}{2\pi}\int_{-\pi}^{\pi}f(t)\,dt.
+\]</span></p>
+</section>
+<section id="from-sines-and-cosines-to-complex-exponentials" class="level3">
+<h3 class="anchored" data-anchor-id="from-sines-and-cosines-to-complex-exponentials"><strong>2. From sines and cosines to complex exponentials</strong></h3>
+<p>Let’s start with a single frequency. Fix a positive integer <span class="math inline">\(k\)</span> and set <span class="math inline">\(\theta=kt\)</span>. The term we want to rewrite is</p>
+<p><span class="math display">\[
+a_k\cos\theta+b_k\sin\theta.
+\]</span></p>
+<p>Euler’s formula evaluated at <span class="math inline">\(\theta\)</span> and <span class="math inline">\(-\theta\)</span> gives</p>
+<p><span class="math display">\[
+\begin{aligned}
+e^{i\theta}  &amp;= \cos\theta+i\sin\theta,\\
+e^{-i\theta} &amp;= \cos\theta-i\sin\theta.
+\end{aligned}
+\]</span></p>
+<p>Adding the equations isolates the cosine, and subtracting the second from the first isolates the sine.</p>
+<p><span class="math display">\[
+\cos\theta=\frac{e^{i\theta}+e^{-i\theta}}{2},
+\qquad
+\sin\theta=\frac{e^{i\theta}-e^{-i\theta}}{2i}.
+\]</span></p>
+<p>Substitute both expressions, keeping track of the coefficient of each exponential.</p>
+<p><span class="math display">\[
+\begin{aligned}
+a_k\cos\theta+b_k\sin\theta
+&amp;=\frac{a_k}{2}(e^{i\theta}+e^{-i\theta})
++\frac{b_k}{2i}(e^{i\theta}-e^{-i\theta})\\[4pt]
+&amp;=\left(\frac{a_k}{2}+\frac{b_k}{2i}\right)e^{i\theta}
++\left(\frac{a_k}{2}-\frac{b_k}{2i}\right)e^{-i\theta}\\[4pt]
+&amp;=\underbrace{\frac{a_k-i b_k}{2}}_{c_k}e^{i\theta}
++\underbrace{\frac{a_k+i b_k}{2}}_{c_{-k}}e^{-i\theta}.
+\end{aligned}
+\]</span></p>
+<p>The last line uses <span class="math inline">\(1/i=-i\)</span> (<span class="math inline">\(-i\)</span> is the multiplicative inverse of <span class="math inline">\(i\)</span>).</p>
+<p>For real <span class="math inline">\(a_k\)</span> and <span class="math inline">\(b_k\)</span>, the two terms are complex conjugates, so their imaginary parts cancel and their real parts add.</p>
+</section>
+<section id="extending-the-result-to-all-frequencies" class="level3">
+<h3 class="anchored" data-anchor-id="extending-the-result-to-all-frequencies"><strong>3. Extending the result to all frequencies</strong></h3>
+<p>We derived the identity for a single, arbitrary <span class="math inline">\(k\)</span>, so it holds for every positive integer <span class="math inline">\(k\)</span>. Substituting <span class="math inline">\(\theta=kt\)</span> and replacing each cosine–sine pair in the original series gives</p>
+<p><span class="math display">\[
+f(t)=\frac{a_0}{2}+\sum_{k=1}^{\infty}
+\left[c_k e^{ikt}+c_{-k}e^{-ikt}\right].
+\]</span></p>
+<p>The second exponential is <span class="math inline">\(e^{-ikt}=e^{i(-k)t}\)</span>. As <span class="math inline">\(k\)</span> runs through <span class="math inline">\(1,2,3,\ldots\)</span>, its index runs through <span class="math inline">\(-1,-2,-3,\ldots\)</span>. Set <span class="math inline">\(c_0=a_0/2\)</span>. We can now split the sum into two parts, reindex the second and combine them into a single series.</p>
+<p><span class="math display">\[
+\begin{aligned}
+f(t)
+&amp;=c_0+\sum_{k=1}^{\infty}c_k e^{ikt}
+     +\sum_{k=1}^{\infty}c_{-k}e^{-ikt}\\
+&amp;=\sum_{k=-\infty}^{-1}c_k e^{ikt}+c_0
+     +\sum_{k=1}^{\infty}c_k e^{ikt}\\
+&amp;=\sum_{k=-\infty}^{\infty}c_k e^{ikt}.
+\end{aligned}
+\]</span></p>
+<p>For <span class="math inline">\(k&gt;0\)</span>, substitute the integral expressions for <span class="math inline">\(a_k\)</span> and <span class="math inline">\(b_k\)</span> from Section 1 into <span class="math inline">\(c_k=(a_k-i b_k)/2\)</span>.</p>
+<p><span class="math display">\[
+\begin{aligned}
+c_k
+&amp;=\frac12\left[
+\frac1\pi\int_{-\pi}^{\pi} f(t)\cos(kt)\,dt
+-i\frac1\pi\int_{-\pi}^{\pi} f(t)\sin(kt)\,dt
+\right]\\[4pt]
+&amp;=\frac{1}{2\pi}\int_{-\pi}^{\pi} f(t)
+\left[\cos(kt)-i\sin(kt)\right]\,dt\\[4pt]
+&amp;=\frac{1}{2\pi}\int_{-\pi}^{\pi} f(t)e^{-ikt}\,dt.
+\end{aligned}
+\]</span></p>
+<p>Choosing <span class="math inline">\(e^{ikt}\)</span> for reconstruction gives us <span class="math inline">\(e^{-ikt}\)</span> in the coefficient formula. We could reverse both signs consistently. NumPy uses the signs shown here for the DFT.</p>
+</section>
+<section id="from-continuous-functions-to-discrete-observations" class="level3">
+<h3 class="anchored" data-anchor-id="from-continuous-functions-to-discrete-observations"><strong>4. From continuous functions to discrete observations</strong></h3>
+<p>Up to this point, we’ve been working with a continuous function. In practice, we often have only a finite number of equally spaced observations. The idea behind the calculation is the same. We project the observations onto sampled cosine and sine vectors, and the integrals in our inner products become finite sums. We can then use the same algebra to derive the DFT.</p>
+<p>I’ll use uppercase letters for counts and lowercase letters for indices.</p>
+<ul>
+<li><span class="math inline">\(N\)</span> is the total number of samples.</li>
+<li><span class="math inline">\(n\)</span> indexes the samples, from <span class="math inline">\(0\)</span> to <span class="math inline">\(N-1\)</span>.</li>
+<li><span class="math inline">\(K=\lfloor(N-1)/2\rfloor\)</span> is the number of distinct cosine–sine pairs.</li>
+<li><span class="math inline">\(k\)</span> indexes frequency. The paired frequencies in the real expansion run from <span class="math inline">\(1\)</span> to <span class="math inline">\(K\)</span>.</li>
+</ul>
+<p>For <span class="math inline">\(N=8\)</span>, we have <span class="math inline">\(K=3\)</span> pairs, at <span class="math inline">\(k=1,2,3\)</span>. Write <span class="math inline">\(\theta_{kn}=2\pi kn/N\)</span>. The real expansion of the samples <span class="math inline">\(x_0,\ldots,x_{N-1}\)</span> is</p>
+<p><span class="math display">\[
+x_n=\bar{x}+\sum_{k=1}^{K}
+\left[a_k\cos\theta_{kn}+b_k\sin\theta_{kn}\right]+d(-1)^n.
+\]</span></p>
+<p>Here <span class="math inline">\(\bar{x}\)</span> is the sample mean. For odd <span class="math inline">\(N\)</span> set <span class="math inline">\(d=0\)</span>. For even <span class="math inline">\(N\)</span> the last term represents the alternating, or Nyquist, component. We’ll return to the constant and Nyquist terms in Section 6.</p>
+<p>From here on, <span class="math inline">\(a_k\)</span> and <span class="math inline">\(b_k\)</span> are the weights computed from the samples. The sampled basis vectors are mutually orthogonal. For each paired frequency, the cosine and sine vectors both have squared length <span class="math inline">\(N/2\)</span>. We can see this using the double-angle identities. The terms <span class="math inline">\(\cos(2\theta_{kn})\)</span> sum to zero over the sample grid for these frequencies, so</p>
+<p><span class="math display">\[
+\begin{aligned}
+\sum_{n=0}^{N-1}\cos^2\theta_{kn}
+&amp;=\frac12\sum_{n=0}^{N-1}(1+\cos 2\theta_{kn})=\frac N2,\\
+\sum_{n=0}^{N-1}\sin^2\theta_{kn}
+&amp;=\frac12\sum_{n=0}^{N-1}(1-\cos 2\theta_{kn})=\frac N2.
+\end{aligned}
+\]</span></p>
+<p>Just as we divided by <span class="math inline">\(\pi\)</span> in Section 1, we now divide each dot product by <span class="math inline">\(N/2\)</span>. This gives</p>
+<p><span class="math display">\[
+a_k=\frac{2}{N}\sum_{n=0}^{N-1}x_n\cos\theta_{kn},
+\qquad
+b_k=\frac{2}{N}\sum_{n=0}^{N-1}x_n\sin\theta_{kn}.
+\]</span></p>
+</section>
+<section id="an-aside-on-basis-vectors-and-projections" class="level3">
+<h3 class="anchored" data-anchor-id="an-aside-on-basis-vectors-and-projections">An aside on basis vectors and projections</h3>
+<p>The terms <span class="math inline">\(\cos\theta_{kn}\)</span> and <span class="math inline">\(\sin\theta_{kn}\)</span> are individual entries of the basis vectors. Fix <span class="math inline">\(k\)</span> between <span class="math inline">\(1\)</span> and <span class="math inline">\(K\)</span> and let <span class="math inline">\(n\)</span> run from <span class="math inline">\(0\)</span> to <span class="math inline">\(N-1\)</span>. The resulting vectors are</p>
+<p><span class="math display">\[
+\mathbf{u}_k=
+\begin{bmatrix}
+\cos\theta_{k0}\\
+\cos\theta_{k1}\\
+\vdots\\
+\cos\theta_{k,N-1}
+\end{bmatrix},
+\qquad
+\mathbf{v}_k=
+\begin{bmatrix}
+\sin\theta_{k0}\\
+\sin\theta_{k1}\\
+\vdots\\
+\sin\theta_{k,N-1}
+\end{bmatrix}.
+\]</span></p>
+<p>Our original observations are</p>
+<p><span class="math display">\[
+\mathbf{x}=
+\begin{bmatrix}
+x_0\\
+x_1\\
+\vdots\\
+x_{N-1}
+\end{bmatrix}.
+\]</span></p>
+<p>In projection notation the coefficients become</p>
+<p><span class="math display">\[
+\boxed{
+a_k=
+\frac{\langle\mathbf{x},\mathbf{u}_k\rangle}
+{\langle\mathbf{u}_k,\mathbf{u}_k\rangle}
+=\frac{2}{N}\mathbf{x}^T\mathbf{u}_k
+}
+\]</span></p>
+<p><span class="math display">\[
+\boxed{
+b_k=
+\frac{\langle\mathbf{x},\mathbf{v}_k\rangle}
+{\langle\mathbf{v}_k,\mathbf{v}_k\rangle}
+=\frac{2}{N}\mathbf{x}^T\mathbf{v}_k
+}
+\]</span></p>
+<p>For example, take <span class="math inline">\(N=8\)</span> and <span class="math inline">\(k=2\)</span>. At this frequency the two basis vectors contain only <span class="math inline">\(0\)</span>, <span class="math inline">\(1\)</span> and <span class="math inline">\(-1\)</span>, so we can check the dot products by inspection.</p>
+<p><span class="math display">\[
+\mathbf{u}_2=
+\begin{bmatrix}
+1\\0\\-1\\0\\1\\0\\-1\\0
+\end{bmatrix},
+\qquad
+\mathbf{v}_2=
+\begin{bmatrix}
+0\\1\\0\\-1\\0\\1\\0\\-1
+\end{bmatrix}.
+\]</span></p>
+<p>Notice that</p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathbf{u}_2^T\mathbf{v}_2 &amp;= 0,\\[6pt]
+\mathbf{u}_2^T\mathbf{u}_2 &amp;= 4 = N/2,\\[6pt]
+\mathbf{v}_2^T\mathbf{v}_2 &amp;= 4 = N/2.
+\end{aligned}
+\]</span></p>
+<p>Each squared length is <span class="math inline">\(4\)</span>, so we divide each dot product by <span class="math inline">\(4\)</span>. This is the factor <span class="math inline">\(2/N=2/8=1/4\)</span> in the coefficient formulas above.</p>
+</section>
+<section id="deriving-the-forward-dft" class="level3">
+<h3 class="anchored" data-anchor-id="deriving-the-forward-dft"><strong>5. Deriving the forward DFT</strong></h3>
+<p>From Section 2, the weight multiplying <span class="math inline">\(e^{i\theta_{kn}}\)</span> is <span class="math inline">\((a_k-i b_k)/2\)</span>. Substituting the two projection formulas from Section 4 gives</p>
+<p><span class="math display">\[
+\begin{aligned}
+\frac{a_k-i b_k}{2}
+&amp;=\frac12\left[
+\frac{2}{N}\sum_{n=0}^{N-1}x_n\cos\theta_{kn}
+-i\frac{2}{N}\sum_{n=0}^{N-1}x_n\sin\theta_{kn}
+\right]\\[5pt]
+&amp;=\frac{1}{N}\sum_{n=0}^{N-1}x_n
+\left(\cos\theta_{kn}-i\sin\theta_{kn}\right)\\[5pt]
+&amp;=\frac{1}{N}\sum_{n=0}^{N-1}x_n e^{-i2\pi kn/N}.
+\end{aligned}
+\]</span></p>
+<p>The <span class="math inline">\(1/2\)</span> from Euler’s formula has canceled the <span class="math inline">\(2\)</span> in the real projection formula. The remaining <span class="math inline">\(1/N\)</span> belongs to the coefficient multiplying the exponential in the reconstruction.</p>
+<p>Following NumPy’s convention, we call the unscaled sum <span class="math inline">\(X_k\)</span>. Applying this definition at every index <span class="math inline">\(k=0,\ldots,N-1\)</span> gives the forward DFT.</p>
+<p><span class="math display">\[
+\boxed{X_k=\sum_{n=0}^{N-1}x_n e^{-i2\pi kn/N}}.
+\]</span></p>
+<p>For the paired frequencies we have just shown that</p>
+<p><span class="math display">\[
+\frac{X_k}{N}=\frac{a_k-i b_k}{2}
+\qquad\Longleftrightarrow\qquad
+X_k=\frac{N}{2}(a_k-i b_k).
+\]</span></p>
+<p>The real and imaginary parts of <span class="math inline">\(X_k\)</span> are the cosine dot product and the negative sine dot product, respectively.</p>
+</section>
+<section id="deriving-the-inverse-dft" class="level3">
+<h3 class="anchored" data-anchor-id="deriving-the-inverse-dft"><strong>6. Deriving the inverse DFT</strong></h3>
+<p>Where does the coefficient of <span class="math inline">\(e^{-i\theta_{kn}}\)</span> go if the DFT indices run from <span class="math inline">\(0\)</span> to <span class="math inline">\(N-1\)</span>? At integer sample positions,</p>
+<p><span class="math display">\[
+e^{i\theta_{N-k,n}}
+=e^{i2\pi(N-k)n/N}
+=\underbrace{e^{i2\pi n}}_{1}e^{-i2\pi kn/N}
+=e^{-i\theta_{kn}}.
+\]</span></p>
+<p>Thus index <span class="math inline">\(N-k\)</span> represents frequency <span class="math inline">\(-k\)</span>. The samples are real, so changing the sign in the exponential conjugates the entire sum.</p>
+<p><span class="math display">\[
+X_{N-k}=\sum_{n=0}^{N-1}x_n e^{i\theta_{kn}}
+=\overline{X_k}=\frac{N}{2}(a_k+i b_k).
+\]</span></p>
+<p>We can now express the original cosine–sine pair using these two DFT entries.</p>
+<p><span class="math display">\[
+a_k\cos\theta_{kn}+b_k\sin\theta_{kn}
+=\frac{1}{N}\left[X_k e^{i\theta_{kn}}
++X_{N-k}e^{i\theta_{N-k,n}}\right].
+\]</span></p>
+<p>Two cases remain.</p>
+<ul>
+<li>At <span class="math inline">\(k=0\)</span> the exponential is <span class="math inline">\(1\)</span>, so <span class="math inline">\(X_0=\sum_n x_n=N\bar{x}\)</span>.</li>
+<li>For even <span class="math inline">\(N=2h\)</span>, <span class="math inline">\(e^{i\theta_{hn}}=e^{-i\theta_{hn}}=(-1)^n\)</span>. There is just one vector with squared length <span class="math inline">\(N\)</span>. Its weight is <span class="math inline">\(d=\frac{1}{N}\sum_n x_n(-1)^n=X_h/N\)</span>. This is the Nyquist component.</li>
+</ul>
+<p>For <span class="math inline">\(N=8\)</span>, the indices group as <span class="math inline">\(0\)</span>, <span class="math inline">\((1,7)\)</span>, <span class="math inline">\((2,6)\)</span>, <span class="math inline">\((3,5)\)</span> and <span class="math inline">\(4\)</span>. Each index appears exactly once. Collecting all the terms in index order gives the inverse DFT.</p>
+<p><span class="math display">\[
+\boxed{x_n=\frac{1}{N}\sum_{k=0}^{N-1} X_k e^{i2\pi kn/N}}
+\]</span></p>
+<p>The factor <span class="math inline">\(1/N\)</span> appears here because we defined <span class="math inline">\(X_k\)</span> as the unscaled sum in Section 5.</p>
+<p>Let’s return to the eight samples from our original example.</p>
+<p><span class="math display">\[
+x_n=2+3\cos\left(\frac{2\pi n}{8}\right)
+     +4\sin\left(\frac{2\pi n}{8}\right).
+\]</span></p>
+<p>The sample mean is <span class="math inline">\(\bar{x}=2\)</span>. The cosine and sine each complete one cycle per observation window, so <span class="math inline">\(k=1\)</span>, <span class="math inline">\(a_1=3\)</span> and <span class="math inline">\(b_1=4\)</span>. The negative frequency <span class="math inline">\(-1\)</span> appears at index <span class="math inline">\(N-1=7\)</span>.</p>
+<p>The weights of the two exponentials in the reconstruction are <span class="math inline">\((3-4i)/2\)</span> and <span class="math inline">\((3+4i)/2\)</span>. Since those weights are <span class="math inline">\(X_1/N\)</span> and <span class="math inline">\(X_7/N\)</span>, we multiply each by <span class="math inline">\(N=8\)</span> to get the DFT entries.</p>
+<p><span class="math display">\[
+\begin{aligned}
+X_0&amp;=N\bar{x}=8(2)=16,\\[6pt]
+X_1&amp;=\frac{N}{2}(a_1-i b_1)
+=\frac{8}{2}(3-4i)=4(3-4i)=12-16i,\\[6pt]
+X_7&amp;=\frac{N}{2}(a_1+i b_1)
+=\frac{8}{2}(3+4i)=4(3+4i)=12+16i.
+\end{aligned}
+\]</span></p>
+<p>All other entries vanish. We can build this result from the real dot products alone and check it against NumPy’s FFT.</p>
+<div id="recover-pair" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">8</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> np.arange(N)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>theta <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> n <span class="op">/</span> N</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> <span class="dv">2</span> <span class="op">+</span> <span class="dv">3</span> <span class="op">*</span> np.cos(theta) <span class="op">+</span> <span class="dv">4</span> <span class="op">*</span> np.sin(theta)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>a1 <span class="op">=</span> (<span class="dv">2</span> <span class="op">/</span> N) <span class="op">*</span> (x <span class="op">@</span> np.cos(theta))</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>b1 <span class="op">=</span> (<span class="dv">2</span> <span class="op">/</span> N) <span class="op">*</span> (x <span class="op">@</span> np.sin(theta))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.zeros(N, dtype<span class="op">=</span><span class="bu">complex</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>X[<span class="dv">0</span>] <span class="op">=</span> x.<span class="bu">sum</span>()</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>X[<span class="dv">1</span>] <span class="op">=</span> (N <span class="op">/</span> <span class="dv">2</span>) <span class="op">*</span> (a1 <span class="op">-</span> <span class="ot">1j</span> <span class="op">*</span> b1)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>X[<span class="dv">7</span>] <span class="op">=</span> (N <span class="op">/</span> <span class="dv">2</span>) <span class="op">*</span> (a1 <span class="op">+</span> <span class="ot">1j</span> <span class="op">*</span> b1)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"a1 = </span><span class="sc">{</span>a1<span class="sc">:.0f}</span><span class="ss">, b1 = </span><span class="sc">{</span>b1<span class="sc">:.0f}</span><span class="ss">"</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(X.<span class="bu">round</span>(<span class="dv">6</span>))</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(X, np.fft.fft(x))</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>To see the cancellation explicitly, take <span class="math inline">\(n=2\)</span>. The original expression gives <span class="math inline">\(x_2=2+3\cos(\pi/2)+4\sin(\pi/2)=6\)</span>. At this sample, the positive and negative exponentials are <span class="math inline">\(i\)</span> and <span class="math inline">\(-i\)</span>. The inverse DFT gives</p>
+<p><span class="math display">\[
+\begin{aligned}
+x_2
+&amp;=\frac18\left[16+(12-16i)i+(12+16i)(-i)\right]\\
+&amp;=\frac18\left[16+(16+12i)+(16-12i)\right]\\
+&amp;=6.
+\end{aligned}
+\]</span></p>
+<p>The same cancellation occurs at every sample.</p>
+<div id="reconstruct" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>positive <span class="op">=</span> (X[<span class="dv">1</span>] <span class="op">/</span> N) <span class="op">*</span> np.exp(<span class="ot">1j</span> <span class="op">*</span> theta)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>negative <span class="op">=</span> (X[<span class="dv">7</span>] <span class="op">/</span> N) <span class="op">*</span> np.exp(<span class="op">-</span><span class="ot">1j</span> <span class="op">*</span> theta)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>reconstructed <span class="op">=</span> X[<span class="dv">0</span>] <span class="op">/</span> N <span class="op">+</span> positive <span class="op">+</span> negative</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"At n = 2: </span><span class="sc">{</span>positive[<span class="dv">2</span>]<span class="sc">:.1f}</span><span class="ss"> and </span><span class="sc">{</span>negative[<span class="dv">2</span>]<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"All eight samples recovered:"</span>, np.allclose(reconstructed, x))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(negative, positive.conj())</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(reconstructed, np.fft.ifft(X))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>We can even read the original weights directly from <span class="math inline">\(X_1=12-16i\)</span>. Solving <span class="math inline">\(X_k=(N/2)(a_k-i b_k)\)</span> for the two real weights gives</p>
+<p><span class="math display">\[
+\begin{aligned}
+a_1&amp;=\frac{2}{N}\operatorname{Re}(X_1)=\frac{2}{8}(12)=3,\\
+b_1&amp;=-\frac{2}{N}\operatorname{Im}(X_1)=-\frac{2}{8}(-16)=4.
+\end{aligned}
+\]</span></p>
+<p>Those are the two numbers we started with. The cosine weight is encoded in the real part of <span class="math inline">\(X_1\)</span> and the sine weight in its imaginary part. The entry at index <span class="math inline">\(7\)</span> is the complex conjugate of <span class="math inline">\(X_1\)</span>, so the imaginary parts of the two weighted exponentials cancel at every sample.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/www\.jtrive\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
